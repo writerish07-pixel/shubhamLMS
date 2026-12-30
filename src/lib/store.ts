@@ -78,6 +78,19 @@ async function loadFromDisk(): Promise<StoreData> {
         }
       }
     }
+    if (version < 4) {
+      data.settings.liveWhatsApp = false;
+      for (const lead of data.leads) {
+        if (lead.status === "purchased") continue;
+        lead.status = "paused";
+        lead.autoFollowup = false;
+        lead.nextFollowupAt = null;
+      }
+    }
+    if (version < 9) {
+      data.settings.liveWhatsApp = false;
+      data.settings.festiveAutoSend = false;
+    }
     return data;
   } catch {
     return emptyStore();

@@ -3,17 +3,16 @@ import type { MetadataRoute } from "next";
 export default function manifest(): MetadataRoute.Manifest {
   return {
     id: "/",
-    name: "Shubham Motors WhatsApp Desk",
-    short_name: "Shubham Motors",
-    description:
-      "Hero Motocorp Jaipur desk — Hindi WhatsApp follow-up and staff replies.",
-    start_url: "/inbox",
+    name: "Shubham Motors",
+    short_name: "Shubham",
+    description: "WhatsApp follow-up for Hero Motocorp showroom leads.",
+    start_url: "/",
     scope: "/",
     display: "standalone",
     orientation: "any",
-    background_color: "#16110f",
-    theme_color: "#c8102e",
-    lang: "hi",
+    background_color: "#0b141a",
+    theme_color: "#075e54",
+    lang: "en",
     categories: ["business", "productivity"],
     icons: [
       {

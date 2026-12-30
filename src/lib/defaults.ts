@@ -9,7 +9,7 @@ import {
 } from "@/lib/hindi-templates";
 import type { SequenceStep, Settings } from "@/lib/types";
 
-export const STORE_VERSION = 8;
+export const STORE_VERSION = 9;
 
 export const DEFAULT_SETTINGS: Settings = {
   apiKey:
@@ -21,13 +21,13 @@ export const DEFAULT_SETTINGS: Settings = {
   businessName: "Shubham Motors",
   city: "Jaipur",
   showroomAddress: "शुभम मोटर्स, हीरो मोटोकॉर्प डीलर, जयपुर",
-  liveWhatsApp: true,
+  liveWhatsApp: false,
   createBotspaceContacts: true,
   inquiryTemplateId: LEAD_FOLLOWUP_TEMPLATE_ID,
   bookingTemplateId: BOOKING_TEMPLATE_ID,
   purchaseTemplateId: BOUGHT_TEMPLATE_ID,
   festiveTemplateId: FESTIVE_TEMPLATE_ID,
-  festiveAutoSend: true,
+  festiveAutoSend: false,
   templateLanguage: "hi",
   followupWindowStart: "09:30",
   followupWindowEnd: "20:00",

@@ -3,8 +3,11 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
+import { ImportView } from "@/components/import-view";
+import { LeadActions } from "@/components/lead-actions";
+import { StatusBadge } from "@/components/status-badge";
+import { TemplateSelect } from "@/components/template-picker";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
   Dialog,
@@ -16,66 +19,38 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
-import { LeadActions } from "@/components/lead-actions";
-import { StatusBadge } from "@/components/status-badge";
-import { TemplateSelect } from "@/components/template-picker";
 import { HERO_MODELS } from "@/lib/copy";
-import { formatDateIst, formatWhen, istYmd } from "@/lib/format";
-import { HERO_FESTIVE_OFFER_TEMPLATE_ID, LEAD_FOLLOWUP_TEMPLATE_ID } from "@/lib/hindi-templates";
+import { formatWhen } from "@/lib/format";
 import { displayPhone } from "@/lib/phones";
 import type { Lead, LeadStatus } from "@/lib/types";
 
-const STATUS_FILTERS: { id: "all" | LeadStatus; label: string }[] = [
-  { id: "all", label: "All status" },
-  { id: "following", label: "Follow-up" },
-  { id: "booked", label: "Booked" },
-  { id: "purchased", label: "Purchased" },
-  { id: "paused", label: "Paused" },
-  { id: "exhausted", label: "Waiting" },
-  { id: "failed", label: "Failed" },
+const COLUMNS: { id: LeadStatus; label: string; hint: string }[] = [
+  { id: "following", label: "Follow-up", hint: "Auto WhatsApp running" },
+  { id: "booked", label: "Booked", hint: "Visit confirmed" },
+  { id: "purchased", label: "Sold", hint: "Follow-up stopped" },
+  { id: "paused", label: "Paused", hint: "Not messaging" },
+  { id: "failed", label: "Needs fix", hint: "Send error" },
 ];
-
-const SOURCE_FILTERS = [
-  { id: "all", label: "All sources" },
-  { id: "csv", label: "CSV upload" },
-  { id: "manual", label: "Manual" },
-  { id: "webhook", label: "WhatsApp" },
-] as const;
 
 export function LeadsView() {
   const [leads, setLeads] = useState<Lead[]>([]);
   const [query, setQuery] = useState("");
-  const [filter, setFilter] = useState<(typeof STATUS_FILTERS)[number]["id"]>("all");
-  const [modelFilter, setModelFilter] = useState("all");
-  const [sourceFilter, setSourceFilter] = useState<(typeof SOURCE_FILTERS)[number]["id"]>("all");
-  const [fromDate, setFromDate] = useState("");
-  const [toDate, setToDate] = useState("");
-  const [selected, setSelected] = useState<Record<string, boolean>>({});
-  const [bulkTemplateId, setBulkTemplateId] = useState(HERO_FESTIVE_OFFER_TEMPLATE_ID);
   const [open, setOpen] = useState(false);
+  const [importOpen, setImportOpen] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [bulkBusy, setBulkBusy] = useState(false);
   const [form, setForm] = useState({
     name: "",
     mobile: "",
     model: "Splendor Plus",
-    templateId: LEAD_FOLLOWUP_TEMPLATE_ID,
-    startFollowup: true,
+    templateId: "",
+    startFollowup: false,
   });
 
   const load = useCallback(() => {
     fetch("/api/leads")
       .then((response) => response.json())
       .then((data: { leads: Lead[] }) => setLeads(data.leads ?? []))
-      .catch(() => toast.error("Could not load lead register"));
+      .catch(() => toast.error("Could not load leads"));
   }, []);
 
   useEffect(() => {
@@ -85,42 +60,17 @@ export function LeadsView() {
     return () => window.removeEventListener("leads-updated", onUpdate);
   }, [load]);
 
-  const models = useMemo(() => {
-    const unique = new Set<string>(HERO_MODELS);
-    for (const lead of leads) {
-      if (lead.model) unique.add(lead.model);
-    }
-    return [...unique];
-  }, [leads]);
-
   const filtered = useMemo(() => {
     const needle = query.trim().toLowerCase();
     return leads.filter((lead) => {
-      const uploaded = istYmd(lead.createdAt);
-      const matchesStatus = filter === "all" || lead.status === filter;
-      const matchesModel = modelFilter === "all" || lead.model === modelFilter;
-      const matchesSource = sourceFilter === "all" || lead.source === sourceFilter;
-      const matchesFrom = !fromDate || uploaded >= fromDate;
-      const matchesTo = !toDate || uploaded <= toDate;
-      const matchesQuery =
-        !needle ||
+      if (!needle) return true;
+      return (
         lead.name.toLowerCase().includes(needle) ||
         lead.phone.includes(needle) ||
-        lead.model.toLowerCase().includes(needle);
-      return (
-        matchesStatus &&
-        matchesModel &&
-        matchesSource &&
-        matchesFrom &&
-        matchesTo &&
-        matchesQuery
+        lead.model.toLowerCase().includes(needle)
       );
     });
-  }, [leads, query, filter, modelFilter, sourceFilter, fromDate, toDate]);
-
-  const selectedIds = filtered.filter((lead) => selected[lead.id]).map((lead) => lead.id);
-  const allFilteredSelected =
-    filtered.length > 0 && filtered.every((lead) => selected[lead.id]);
+  }, [leads, query]);
 
   const addLead = async () => {
     setSaving(true);
@@ -136,14 +86,18 @@ export function LeadsView() {
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Could not add lead");
-      toast.success("Lead added to register");
+      toast.success(
+        form.startFollowup
+          ? "Lead saved. Follow-up is queued."
+          : "Lead saved. Follow-up is paused until you resume it.",
+      );
       setOpen(false);
       setForm({
         name: "",
         mobile: "",
         model: "Splendor Plus",
-        templateId: LEAD_FOLLOWUP_TEMPLATE_ID,
-        startFollowup: true,
+        templateId: "",
+        startFollowup: false,
       });
       load();
     } catch (error) {
@@ -153,257 +107,119 @@ export function LeadsView() {
     }
   };
 
-  const sendSelected = async () => {
-    if (!selectedIds.length) {
-      toast.error("Select leads in the register");
-      return;
-    }
-    if (!bulkTemplateId) {
-      toast.error("Choose a template");
-      return;
-    }
-    setBulkBusy(true);
-    try {
-      const response = await fetch("/api/leads/send-template", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ leadIds: selectedIds, templateId: bulkTemplateId }),
-      });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.error || "Send failed");
-      toast.success(
-        `भेजा: ${data.sent} · फेल: ${data.failed} · छोड़े: ${data.skipped}`,
-      );
-      setSelected({});
-      load();
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Send failed");
-    } finally {
-      setBulkBusy(false);
-    }
-  };
-
   return (
-    <div className="space-y-5">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+    <div className="flex h-[calc(100dvh-3.25rem)] flex-col lg:h-dvh">
+      <div className="flex flex-col gap-3 border-b border-border bg-card px-4 py-4 sm:flex-row sm:items-center sm:justify-between lg:px-6">
         <div>
-          <h1 className="font-heading text-3xl tracking-wide">लीड रजिस्टर</h1>
-          <p className="mt-1 text-muted-foreground">
-            अपलोड तारीख, मॉडल और स्टेटस से फ़िल्टर करें। चुनी लीड्स पर कोई भी
-            टेम्पलेट भेजें। ऑटो फॉलो-अप खरीद होने तक चलता रहता है।
+          <h1 className="text-lg font-semibold">Pipeline</h1>
+          <p className="text-xs text-muted-foreground">
+            Move leads from enquiry to booked visit to sale.
           </p>
         </div>
-        <div className="flex gap-2">
-          <Button variant="outline" render={<Link href="/import" />}>
-            Bulk import
+        <div className="flex flex-wrap items-center gap-2">
+          <Input
+            placeholder="Search pipeline"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            className="h-9 w-full rounded-full sm:w-56"
+          />
+          <Button variant="outline" onClick={() => setImportOpen(true)}>
+            Import CSV
           </Button>
           <Button onClick={() => setOpen(true)}>Add lead</Button>
         </div>
       </div>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>फ़िल्टर</CardTitle>
-        </CardHeader>
-        <CardContent className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
-          <div className="grid gap-1.5 md:col-span-2">
-            <Label htmlFor="leadSearch">Search</Label>
-            <Input
-              id="leadSearch"
-              placeholder="नाम, मोबाइल या मॉडल"
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-            />
-          </div>
-          <div className="grid gap-1.5">
-            <Label htmlFor="fromDate">Upload from</Label>
-            <Input
-              id="fromDate"
-              type="date"
-              value={fromDate}
-              onChange={(event) => setFromDate(event.target.value)}
-            />
-          </div>
-          <div className="grid gap-1.5">
-            <Label htmlFor="toDate">Upload to</Label>
-            <Input
-              id="toDate"
-              type="date"
-              value={toDate}
-              onChange={(event) => setToDate(event.target.value)}
-            />
-          </div>
-          <div className="grid gap-1.5">
-            <Label htmlFor="modelFilter">Model</Label>
-            <select
-              id="modelFilter"
-              className="h-8 rounded-lg border border-input bg-background px-2.5 text-sm"
-              value={modelFilter}
-              onChange={(event) => setModelFilter(event.target.value)}
-            >
-              <option value="all">All models</option>
-              {models.map((model) => (
-                <option key={model} value={model}>
-                  {model}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div className="grid gap-1.5">
-            <Label htmlFor="sourceFilter">Source</Label>
-            <select
-              id="sourceFilter"
-              className="h-8 rounded-lg border border-input bg-background px-2.5 text-sm"
-              value={sourceFilter}
-              onChange={(event) =>
-                setSourceFilter(event.target.value as (typeof SOURCE_FILTERS)[number]["id"])
-              }
-            >
-              {SOURCE_FILTERS.map((item) => (
-                <option key={item.id} value={item.id}>
-                  {item.label}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div className="flex flex-wrap items-end gap-1.5 xl:col-span-2">
-            {STATUS_FILTERS.map((item) => (
-              <Button
-                key={item.id}
-                size="sm"
-                variant={filter === item.id ? "default" : "outline"}
-                onClick={() => setFilter(item.id)}
+      <div className="flex-1 overflow-x-auto p-4 pb-24 lg:pb-4">
+        <div className="flex min-w-[68rem] gap-3">
+          {COLUMNS.map((column) => {
+            const items = filtered.filter(
+              (lead) =>
+                lead.status === column.id ||
+                (column.id === "following" && lead.status === "exhausted"),
+            );
+            return (
+              <section
+                key={column.id}
+                className="flex w-72 shrink-0 flex-col rounded-3xl bg-[#e9edef]/70 p-3"
               >
-                {item.label}
-              </Button>
-            ))}
-          </div>
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader>
-          <CardTitle>चुनी लीड्स पर टेम्पलेट</CardTitle>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-3 sm:flex-row sm:items-end">
-          <div className="grid flex-1 gap-1.5">
-            <Label>Template</Label>
-            <TemplateSelect value={bulkTemplateId} onChange={setBulkTemplateId} />
-          </div>
-          <Button onClick={sendSelected} disabled={bulkBusy || selectedIds.length === 0}>
-            {bulkBusy
-              ? "भेज रहे हैं…"
-              : `Send to ${selectedIds.length} lead${selectedIds.length === 1 ? "" : "s"}`}
-          </Button>
-        </CardContent>
-      </Card>
-
-      {filtered.length === 0 ? (
-        <Card className="border-dashed">
-          <CardHeader>
-            <CardTitle>
-              {leads.length === 0 ? "रजिस्टर खाली है" : "No leads match this filter"}
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="text-muted-foreground">
-            {leads.length === 0
-              ? "Add one lead or upload CSV from Import. Upload पर टेम्पलेट चुनें।"
-              : "तारीख, मॉडल या स्टेटस फ़िल्टर बदलें।"}
-          </CardContent>
-        </Card>
-      ) : (
-        <Card>
-          <CardContent className="px-0">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead className="w-10">
-                    <Checkbox
-                      checked={allFilteredSelected}
-                      onCheckedChange={(value) => {
-                        const next = { ...selected };
-                        for (const lead of filtered) {
-                          next[lead.id] = Boolean(value);
-                        }
-                        setSelected(next);
-                      }}
-                      aria-label="Select all filtered leads"
-                    />
-                  </TableHead>
-                  <TableHead>Customer</TableHead>
-                  <TableHead>Model</TableHead>
-                  <TableHead>Uploaded</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead>Next WhatsApp</TableHead>
-                  <TableHead className="text-right">Actions</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {filtered.map((lead) => (
-                  <TableRow key={lead.id}>
-                    <TableCell>
-                      <Checkbox
-                        checked={Boolean(selected[lead.id])}
-                        disabled={lead.status === "purchased"}
-                        onCheckedChange={(value) =>
-                          setSelected((current) => ({
-                            ...current,
-                            [lead.id]: Boolean(value),
-                          }))
-                        }
-                        aria-label={`Select ${lead.name}`}
-                      />
-                    </TableCell>
-                    <TableCell>
-                      <Link href={`/leads/${lead.id}`} className="font-medium hover:underline">
-                        {lead.name}
-                      </Link>
-                      <p className="text-xs text-muted-foreground">
-                        {displayPhone(lead.phone)} · {lead.source}
-                      </p>
-                      {lead.lastError ? (
-                        <p className="mt-1 max-w-xs text-xs text-destructive">
-                          {lead.lastError}
+                <div className="mb-3 flex items-center justify-between px-1">
+                  <div>
+                    <h2 className="text-sm font-semibold">{column.label}</h2>
+                    <p className="text-[11px] text-muted-foreground">
+                      {column.hint}
+                    </p>
+                  </div>
+                  <span className="rounded-full bg-white px-2 py-0.5 text-xs font-medium shadow-sm">
+                    {items.length}
+                  </span>
+                </div>
+                <div className="flex flex-1 flex-col gap-2 overflow-y-auto">
+                  {items.length === 0 ? (
+                    <p className="px-1 py-6 text-center text-xs text-muted-foreground">
+                      Empty
+                    </p>
+                  ) : (
+                    items.map((lead) => (
+                      <article
+                        key={lead.id}
+                        className="rounded-2xl bg-card p-3 shadow-sm"
+                      >
+                        <div className="flex items-start gap-2">
+                          <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-secondary text-xs font-semibold text-primary">
+                            {lead.name.slice(0, 1).toUpperCase()}
+                          </span>
+                          <div className="min-w-0 flex-1">
+                            <Link
+                              href={`/inbox/${lead.id}`}
+                              className="block truncate text-sm font-semibold hover:underline"
+                            >
+                              {lead.name}
+                            </Link>
+                            <p className="truncate text-xs text-muted-foreground">
+                              {lead.model}
+                            </p>
+                            <p className="truncate text-[11px] text-muted-foreground">
+                              {displayPhone(lead.phone)}
+                            </p>
+                          </div>
+                          <StatusBadge status={lead.status} />
+                        </div>
+                        <p className="mt-2 text-[11px] text-muted-foreground">
+                          Next:{" "}
+                          {lead.status === "purchased"
+                            ? "Stopped"
+                            : formatWhen(lead.nextFollowupAt)}
                         </p>
-                      ) : null}
-                    </TableCell>
-                    <TableCell>{lead.model}</TableCell>
-                    <TableCell className="text-muted-foreground">
-                      {formatDateIst(lead.createdAt)}
-                    </TableCell>
-                    <TableCell>
-                      <StatusBadge status={lead.status} />
-                    </TableCell>
-                    <TableCell className="text-muted-foreground">
-                      {lead.status === "purchased"
-                        ? "Stopped"
-                        : formatWhen(lead.nextFollowupAt)}
-                    </TableCell>
-                    <TableCell className="text-right">
-                      <div className="flex justify-end">
-                        <LeadActions lead={lead} compact />
-                      </div>
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </CardContent>
-        </Card>
-      )}
+                        {lead.lastError ? (
+                          <p className="mt-1 line-clamp-2 text-[11px] text-destructive">
+                            {lead.lastError}
+                          </p>
+                        ) : null}
+                        <div className="mt-2">
+                          <LeadActions lead={lead} compact />
+                        </div>
+                      </article>
+                    ))
+                  )}
+                </div>
+              </section>
+            );
+          })}
+        </div>
+      </div>
 
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>Add a Hero enquiry</DialogTitle>
+            <DialogTitle>Add lead</DialogTitle>
             <DialogDescription>
-              Name, WhatsApp number, model, and which template to send first.
-              Follow-up keeps going until खरीद.
+              Walk-in enquiry. Follow-up stays paused unless you tick it.
             </DialogDescription>
           </DialogHeader>
           <div className="grid gap-3">
             <div className="grid gap-1.5">
-              <Label htmlFor="name">Customer name</Label>
+              <Label htmlFor="name">Name</Label>
               <Input
                 id="name"
                 value={form.name}
@@ -411,7 +227,7 @@ export function LeadsView() {
               />
             </div>
             <div className="grid gap-1.5">
-              <Label htmlFor="mobile">Mobile number</Label>
+              <Label htmlFor="mobile">Mobile</Label>
               <Input
                 id="mobile"
                 value={form.mobile}
@@ -422,7 +238,7 @@ export function LeadsView() {
               />
             </div>
             <div className="grid gap-1.5">
-              <Label htmlFor="model">Model inquired for</Label>
+              <Label htmlFor="model">Model</Label>
               <select
                 id="model"
                 className="h-8 rounded-lg border border-input bg-background px-2.5 text-sm"
@@ -443,6 +259,7 @@ export function LeadsView() {
                 value={form.templateId}
                 onChange={(templateId) => setForm({ ...form, templateId })}
                 includeNone
+                noneLabel="Don’t send a template now"
               />
             </div>
             <label className="flex items-center gap-2 text-sm">
@@ -452,7 +269,7 @@ export function LeadsView() {
                   setForm({ ...form, startFollowup: Boolean(value) })
                 }
               />
-              खरीद तक ऑटो फॉलो-अप जारी रखें
+              Start auto follow-up
             </label>
           </div>
           <DialogFooter>
@@ -460,9 +277,22 @@ export function LeadsView() {
               Cancel
             </Button>
             <Button onClick={addLead} disabled={saving}>
-              {saving ? "Saving…" : "Add to register"}
+              {saving ? "Saving…" : "Save lead"}
             </Button>
           </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={importOpen} onOpenChange={setImportOpen}>
+        <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-3xl">
+          <DialogHeader>
+            <DialogTitle>Import leads</DialogTitle>
+            <DialogDescription>
+              CSV of name, mobile, and model. Follow-up stays off unless you
+              tick it.
+            </DialogDescription>
+          </DialogHeader>
+          <ImportView embedded />
         </DialogContent>
       </Dialog>
     </div>

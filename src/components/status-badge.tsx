@@ -2,22 +2,22 @@ import { Badge } from "@/components/ui/badge";
 import type { LeadStatus } from "@/lib/types";
 
 const LABELS: Record<LeadStatus, string> = {
-  following: "Auto follow-up",
+  following: "Follow-up",
   booked: "Booked",
-  purchased: "Purchased",
+  purchased: "Sold",
   paused: "Paused",
-  exhausted: "Waiting next follow-up",
-  failed: "Send failed",
+  exhausted: "Done",
+  failed: "Failed",
 };
 
 export function StatusBadge({ status }: { status: LeadStatus }) {
   const styles: Record<LeadStatus, string> = {
-    following: "bg-sky-100 text-sky-900 border-sky-200",
-    booked: "bg-amber-100 text-amber-950 border-amber-200",
-    purchased: "bg-emerald-100 text-emerald-950 border-emerald-200",
-    paused: "bg-stone-100 text-stone-700 border-stone-200",
-    exhausted: "bg-violet-100 text-violet-950 border-violet-200",
-    failed: "bg-red-100 text-red-900 border-red-200",
+    following: "border-transparent bg-[#d9fdd3] text-[#075e54]",
+    booked: "border-transparent bg-[#d1f4fa] text-[#0b6a7a]",
+    purchased: "border-transparent bg-primary text-white",
+    paused: "border-transparent bg-amber-100 text-amber-800",
+    exhausted: "border-transparent bg-muted text-muted-foreground",
+    failed: "border-transparent bg-destructive/10 text-destructive",
   };
 
   return (

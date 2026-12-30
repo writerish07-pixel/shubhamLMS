@@ -55,7 +55,7 @@ export async function createLeads(
         notes: input.notes ?? "",
       };
 
-      enqueueImportedLead(store, lead, input.startFollowup !== false);
+      enqueueImportedLead(store, lead, input.startFollowup === true);
       store.leads.unshift(lead);
       created.push(lead);
     }

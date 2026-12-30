@@ -45,7 +45,7 @@ export async function POST(request: Request) {
       model,
       source: "manual",
       notes: body.notes,
-      startFollowup: body.startFollowup !== false,
+      startFollowup: body.startFollowup === true,
     },
   ]);
 
@@ -61,12 +61,12 @@ export async function POST(request: Request) {
   if (
     created &&
     templateId &&
-    !(body.startFollowup !== false && isInquiryFollowupTemplate(templateId))
+    !(body.startFollowup === true && isInquiryFollowupTemplate(templateId))
   ) {
     await sendChosenTemplateToLead(created.id, templateId);
   }
 
-  if (body.startFollowup !== false) {
+  if (body.startFollowup === true) {
     void processDueFollowups(5);
   }
 

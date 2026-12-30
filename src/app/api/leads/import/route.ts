@@ -13,7 +13,7 @@ export const dynamic = "force-dynamic";
 export async function POST(request: Request) {
   const form = await request.formData();
   const file = form.get("file");
-  const startFollowup = form.get("startFollowup") !== "false";
+  const startFollowup = form.get("startFollowup") === "true";
   const templateId = String(form.get("templateId") || "").trim();
 
   if (!(file instanceof File)) {

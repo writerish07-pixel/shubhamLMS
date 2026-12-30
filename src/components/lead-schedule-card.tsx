@@ -1,9 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { formatWhen } from "@/lib/format";
@@ -17,10 +16,6 @@ import type { Lead } from "@/lib/types";
 export function LeadScheduleCard({ lead }: { lead: Lead }) {
   const [value, setValue] = useState(toIstDatetimeLocal(lead.nextFollowupAt));
   const [saving, setSaving] = useState(false);
-
-  useEffect(() => {
-    setValue(toIstDatetimeLocal(lead.nextFollowupAt));
-  }, [lead.nextFollowupAt, lead.id]);
 
   const save = async (iso: string) => {
     setSaving(true);
@@ -43,28 +38,21 @@ export function LeadScheduleCard({ lead }: { lead: Lead }) {
 
   if (lead.status === "purchased") {
     return (
-      <Card>
-        <CardHeader>
-          <CardTitle>Follow-up time</CardTitle>
-        </CardHeader>
-        <CardContent className="text-sm text-muted-foreground">
-          खरीद हो चुकी है — ऑटो फॉलो-अप बंद है।
-        </CardContent>
-      </Card>
+      <div className="rounded-3xl bg-card p-5 text-sm text-muted-foreground shadow-sm">
+        Sold — auto follow-up is off.
+      </div>
     );
   }
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Next WhatsApp time</CardTitle>
-      </CardHeader>
-      <CardContent className="space-y-3">
+    <div className="rounded-3xl bg-card p-5 shadow-sm">
+      <h2 className="text-sm font-semibold">Next message</h2>
+      <div className="mt-3 space-y-3">
         <p className="text-sm text-muted-foreground">
-          अभी शेड्यूल: {formatWhen(lead.nextFollowupAt)} · जयपुर समय (IST)
+          Scheduled: {formatWhen(lead.nextFollowupAt)} · IST
         </p>
         <div className="grid gap-1.5">
-          <Label htmlFor="nextAt">तारीख और समय</Label>
+          <Label htmlFor="nextAt">Date and time</Label>
           <Input
             id="nextAt"
             type="datetime-local"
@@ -81,15 +69,17 @@ export function LeadScheduleCard({ lead }: { lead: Lead }) {
               if (iso) void save(iso);
             }}
           >
-            {saving ? "Saving…" : "Save time"}
+            {saving ? "Saving…" : "Save"}
           </Button>
           <Button
             size="sm"
             variant="outline"
             disabled={saving}
-            onClick={() => void save(new Date(Date.now() + 60 * 60 * 1000).toISOString())}
+            onClick={() =>
+              void save(new Date(Date.now() + 60 * 60 * 1000).toISOString())
+            }
           >
-            1 घंटे बाद
+            In 1 hour
           </Button>
           <Button
             size="sm"
@@ -97,7 +87,7 @@ export function LeadScheduleCard({ lead }: { lead: Lead }) {
             disabled={saving}
             onClick={() => void save(tomorrowIst(11, 0).toISOString())}
           >
-            कल 11:00
+            Tomorrow 11:00
           </Button>
           <Button
             size="sm"
@@ -105,10 +95,10 @@ export function LeadScheduleCard({ lead }: { lead: Lead }) {
             disabled={saving}
             onClick={() => void save(new Date().toISOString())}
           >
-            अभी भेजो
+            Send now
           </Button>
         </div>
-      </CardContent>
-    </Card>
+      </div>
+    </div>
   );
 }

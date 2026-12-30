@@ -3,16 +3,16 @@
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Checkbox } from "@/components/ui/checkbox";
 import type { Settings } from "@/lib/types";
 
 export function SettingsView() {
   const [settings, setSettings] = useState<Settings | null>(null);
   const [testPhone, setTestPhone] = useState("");
   const [saving, setSaving] = useState(false);
+  const [halting, setHalting] = useState(false);
 
   useEffect(() => {
     fetch("/api/settings")
@@ -22,7 +22,7 @@ export function SettingsView() {
   }, []);
 
   if (!settings) {
-    return <p className="text-muted-foreground">Loading BotSpace settings…</p>;
+    return <p className="text-sm text-muted-foreground">Loading…</p>;
   }
 
   const save = async () => {
@@ -34,11 +34,31 @@ export function SettingsView() {
         body: JSON.stringify(settings),
       });
       if (!response.ok) throw new Error("Save failed");
-      toast.success("BotSpace settings saved");
+      toast.success("Settings saved");
+      window.dispatchEvent(new Event("leads-updated"));
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Save failed");
     } finally {
       setSaving(false);
+    }
+  };
+
+  const halt = async () => {
+    setHalting(true);
+    try {
+      const response = await fetch("/api/sending", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ halt: true }),
+      });
+      if (!response.ok) throw new Error("Could not stop sending");
+      setSettings({ ...settings, liveWhatsApp: false });
+      toast.success("All WhatsApp follow-ups stopped");
+      window.dispatchEvent(new Event("leads-updated"));
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Could not stop sending");
+    } finally {
+      setHalting(false);
     }
   };
 
@@ -57,22 +77,18 @@ export function SettingsView() {
       toast.error(data.error || "Test WhatsApp failed");
       return;
     }
-    toast.success(data.simulated ? "Simulated (live WhatsApp is off)" : "Test WhatsApp sent");
+    toast.success(
+      data.simulated ? "Simulated (live WhatsApp is off)" : "Test WhatsApp sent",
+    );
   };
 
   return (
-    <div className="space-y-5">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+    <div className="space-y-4">
+      <div className="flex items-end justify-between gap-3">
         <div>
-          <h1 className="font-heading text-3xl tracking-wide">BotSpace</h1>
-          <p className="mt-1 max-w-2xl text-muted-foreground">
-            Connected to Shubham Motors channel {settings.channelId}. हिंदी
-            टेम्पलेट 3 फॉलो-अप + <code>herofestiveoffer</code> मार्केटिंग हैं।
-            IDs{" "}
-            <a className="underline" href="/templates">
-              टेम्पलेट
-            </a>{" "}
-            पेज पर हैं। BotSpace में भाषा Hindi चुनें।
+          <h1 className="text-2xl font-semibold tracking-tight">Settings</h1>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Channel, templates, and the live WhatsApp switch.
           </p>
         </div>
         <Button onClick={save} disabled={saving}>
@@ -80,11 +96,73 @@ export function SettingsView() {
         </Button>
       </div>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Channel</CardTitle>
-        </CardHeader>
-        <CardContent className="grid gap-3 sm:grid-cols-2">
+      <section className="rounded-3xl bg-card p-5 shadow-sm">
+        <h2 className="text-sm font-semibold">Sending</h2>
+        <label className="mt-4 flex items-center gap-2 text-sm">
+          <Checkbox
+            checked={settings.liveWhatsApp}
+            onCheckedChange={(value) =>
+              setSettings({ ...settings, liveWhatsApp: Boolean(value) })
+            }
+          />
+          Send live WhatsApp through BotSpace
+        </label>
+        <label className="mt-3 flex items-center gap-2 text-sm">
+          <Checkbox
+            checked={settings.festiveAutoSend !== false}
+            onCheckedChange={(value) =>
+              setSettings({ ...settings, festiveAutoSend: Boolean(value) })
+            }
+          />
+          Auto-send festive WhatsApp when the template is approved
+        </label>
+        <p className="mt-2 text-sm text-muted-foreground">
+          Off means nothing goes to customer numbers. Auto follow-up, send now,
+          and test messages stay local.
+        </p>
+        <Button
+          className="mt-4"
+          variant="outline"
+          disabled={halting}
+          onClick={() => void halt()}
+        >
+          {halting ? "Stopping…" : "Stop all follow-ups now"}
+        </Button>
+      </section>
+
+      <section className="rounded-3xl bg-card p-5 shadow-sm">
+        <h2 className="text-sm font-semibold">Showroom</h2>
+        <div className="mt-4 grid gap-3 sm:grid-cols-2">
+          <Field
+            label="Business name"
+            value={settings.businessName}
+            onChange={(businessName) => setSettings({ ...settings, businessName })}
+          />
+          <Field
+            label="City"
+            value={settings.city}
+            onChange={(city) => setSettings({ ...settings, city })}
+          />
+          <Field
+            label="Showroom address"
+            value={settings.showroomAddress}
+            onChange={(showroomAddress) =>
+              setSettings({ ...settings, showroomAddress })
+            }
+          />
+          <Field
+            label="WhatsApp number"
+            value={settings.channelPhone}
+            onChange={(channelPhone) =>
+              setSettings({ ...settings, channelPhone })
+            }
+          />
+        </div>
+      </section>
+
+      <section className="rounded-3xl bg-card p-5 shadow-sm">
+        <h2 className="text-sm font-semibold">BotSpace</h2>
+        <div className="mt-4 grid gap-3 sm:grid-cols-2">
           <Field
             label="API key"
             value={settings.apiKey}
@@ -96,105 +174,55 @@ export function SettingsView() {
             onChange={(channelId) => setSettings({ ...settings, channelId })}
           />
           <Field
-            label="WhatsApp number"
-            value={settings.channelPhone}
-            onChange={(channelPhone) => setSettings({ ...settings, channelPhone })}
-          />
-          <Field
-            label="Showroom address"
-            value={settings.showroomAddress}
-            onChange={(showroomAddress) =>
-              setSettings({ ...settings, showroomAddress })
-            }
-          />
-          <label className="flex items-center gap-2 text-sm sm:col-span-2">
-            <Checkbox
-              checked={settings.liveWhatsApp}
-              onCheckedChange={(value) =>
-                setSettings({ ...settings, liveWhatsApp: Boolean(value) })
-              }
-            />
-            Send live WhatsApp through BotSpace
-          </label>
-          <label className="flex items-center gap-2 text-sm sm:col-span-2">
-            <Checkbox
-              checked={settings.festiveAutoSend !== false}
-              onCheckedChange={(value) =>
-                setSettings({ ...settings, festiveAutoSend: Boolean(value) })
-              }
-            />
-            Auto-send festive WhatsApp as soon as Meta approves the template
-          </label>
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader>
-          <CardTitle>Approved template IDs</CardTitle>
-        </CardHeader>
-        <CardContent className="grid gap-3 sm:grid-cols-2">
-          <Field
-            label="1. फॉलो-अप · बुकिंग"
+            label="Enquiry template"
             value={settings.inquiryTemplateId}
             onChange={(inquiryTemplateId) =>
               setSettings({ ...settings, inquiryTemplateId })
             }
           />
           <Field
-            label="2. बुकिंग · खरीद"
+            label="Booking template"
             value={settings.bookingTemplateId}
             onChange={(bookingTemplateId) =>
               setSettings({ ...settings, bookingTemplateId })
             }
           />
           <Field
-            label="3. खरीद"
+            label="Purchase template"
             value={settings.purchaseTemplateId}
             onChange={(purchaseTemplateId) =>
               setSettings({ ...settings, purchaseTemplateId })
             }
           />
           <Field
-            label="4. फेस्टिव मार्केटिंग (herofestiveoffer)"
+            label="Festive template"
             value={settings.festiveTemplateId ?? ""}
             onChange={(festiveTemplateId) =>
               setSettings({ ...settings, festiveTemplateId })
             }
           />
-          <p className="text-sm text-muted-foreground sm:col-span-2">
-            डिफ़ॉल्ट फेस्टिव ID <code>herofestiveoffer</code> (MARKETING, कोई
-            वेरिएबल नहीं, Call बटन)। रजिस्टर या Import से कोई भी टेम्पलेट चुनी
-            लीड्स पर भेजा जा सकता है। खरीद होने तक फॉलो-अप चलता रहता है।
-          </p>
-        </CardContent>
-      </Card>
+        </div>
+        <p className="mt-3 text-sm text-muted-foreground">
+          Enquiry follow-up must be a UTILITY template. Festive default is{" "}
+          <code>herofestiveoffer</code>. Copy lives on Automation.
+        </p>
+      </section>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Webhook</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-2 text-sm text-muted-foreground">
-          <p>
-            Point BotSpace incoming-message webhook here so customer chats and
-            बुकिंग / खरीद taps land in this desk inbox. Staff replies from{" "}
-            <a className="underline" href="/inbox">
-              इनबॉक्स
-            </a>
-            , not from BotSpace.
-          </p>
-          <code className="block rounded-lg bg-muted px-3 py-2 text-foreground">
-            /api/webhooks/botspace
-          </code>
-        </CardContent>
-      </Card>
+      <section className="rounded-3xl bg-card p-5 shadow-sm">
+        <h2 className="text-sm font-semibold">Inbox webhook</h2>
+        <p className="mt-2 text-sm text-muted-foreground">
+          Point BotSpace incoming messages here so chats land in Inbox.
+        </p>
+        <code className="mt-3 block rounded-2xl bg-muted px-3 py-2 text-sm">
+          /api/webhooks/botspace
+        </code>
+      </section>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Send a test WhatsApp</CardTitle>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-3 sm:flex-row sm:items-end">
+      <section className="rounded-3xl bg-card p-5 shadow-sm">
+        <h2 className="text-sm font-semibold">Test message</h2>
+        <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-end">
           <div className="grid flex-1 gap-1.5">
-            <Label htmlFor="testPhone">Mobile number</Label>
+            <Label htmlFor="testPhone">Mobile</Label>
             <Input
               id="testPhone"
               value={testPhone}
@@ -205,8 +233,17 @@ export function SettingsView() {
           <Button onClick={test} disabled={!testPhone}>
             Send test
           </Button>
-        </CardContent>
-      </Card>
+        </div>
+      </section>
+
+      <section className="rounded-3xl bg-card p-5 shadow-sm">
+        <h2 className="text-sm font-semibold">Install on phone</h2>
+        <ol className="mt-3 list-decimal space-y-1 pl-5 text-sm text-muted-foreground">
+          <li>Open this desk in Chrome on Android.</li>
+          <li>Tap the menu, then Add to Home screen.</li>
+          <li>iPhone: Share → Add to Home Screen.</li>
+        </ol>
+      </section>
     </div>
   );
 }
