@@ -1,11 +1,9 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { PageHeader } from "@/components/page-header";
+import { TemplatesView } from "@/components/templates-view";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -73,31 +71,23 @@ export function SequenceView() {
   };
 
   return (
-    <div>
-      <PageHeader
-        title="Follow-up"
-        description="Messages go out until the customer books, then until they purchase. Nothing sends outside showroom hours."
-        actions={
-          <>
-            <Button
-              variant="outline"
-              nativeButton={false}
-              render={<Link href="/templates" />}
-            >
-              Templates
-            </Button>
-            <Button onClick={save} disabled={saving}>
-              {saving ? "Saving…" : "Save"}
-            </Button>
-          </>
-        }
-      />
+    <div className="space-y-6">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <h1 className="text-2xl font-semibold tracking-tight">Automation</h1>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Enquiry messages until they book a visit, then until they purchase.
+            Nothing sends outside showroom hours.
+          </p>
+        </div>
+        <Button onClick={save} disabled={saving}>
+          {saving ? "Saving…" : "Save flow"}
+        </Button>
+      </div>
 
-      <Card className="mb-4">
-        <CardHeader>
-          <CardTitle>Sending window · IST</CardTitle>
-        </CardHeader>
-        <CardContent className="grid gap-4 sm:grid-cols-2">
+      <div className="rounded-3xl bg-card p-5 shadow-sm">
+        <h2 className="text-sm font-semibold">Sending window · IST</h2>
+        <div className="mt-4 grid gap-4 sm:grid-cols-2">
           <div className="grid gap-1.5">
             <Label htmlFor="windowStart">Start</Label>
             <Input
@@ -123,31 +113,35 @@ export function SequenceView() {
             />
             Apply this timing to waiting leads now
           </label>
-        </CardContent>
-      </Card>
+        </div>
+      </div>
 
       <SequenceEditor
-        title="Enquiry sequence · Booked button"
+        title="Enquiry flow"
+        subtitle="Each step asks for बुकिंग. Stops when they tap Booked."
         steps={inquiry}
         onChange={setInquiry}
       />
-      <div className="mt-4">
-        <SequenceEditor
-          title="Booking sequence · Purchased button"
-          steps={booking}
-          onChange={setBooking}
-        />
-      </div>
+      <SequenceEditor
+        title="After booking"
+        subtitle="Each step asks for खरीद. Stops when they tap Purchased."
+        steps={booking}
+        onChange={setBooking}
+      />
+
+      <TemplatesView />
     </div>
   );
 }
 
 function SequenceEditor({
   title,
+  subtitle,
   steps,
   onChange,
 }: {
   title: string;
+  subtitle: string;
   steps: SequenceStep[];
   onChange: (steps: SequenceStep[]) => void;
 }) {
@@ -156,21 +150,31 @@ function SequenceEditor({
   };
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>{title}</CardTitle>
-      </CardHeader>
-      <CardContent className="space-y-4">
+    <section className="rounded-3xl bg-card p-5 shadow-sm">
+      <h2 className="text-sm font-semibold">{title}</h2>
+      <p className="mt-1 text-xs text-muted-foreground">{subtitle}</p>
+      <div className="mt-5 space-y-0">
         {steps.map((step, index) => (
-          <StepEditor
-            key={step.id}
-            index={index}
-            step={step}
-            onChange={(patch) => update(step.id, patch)}
-          />
+          <div key={step.id} className="flex gap-3">
+            <div className="flex flex-col items-center">
+              <span className="flex size-8 items-center justify-center rounded-full bg-primary text-xs font-bold text-white">
+                {index + 1}
+              </span>
+              {index < steps.length - 1 ? (
+                <span className="w-px flex-1 bg-primary/30" />
+              ) : null}
+            </div>
+            <div className="mb-4 min-w-0 flex-1">
+              <StepEditor
+                index={index}
+                step={step}
+                onChange={(patch) => update(step.id, patch)}
+              />
+            </div>
+          </div>
         ))}
-      </CardContent>
-    </Card>
+      </div>
+    </section>
   );
 }
 
@@ -186,7 +190,7 @@ function StepEditor({
   const delay = splitDelay(step.delayMinutes);
 
   return (
-    <div className="grid gap-3 rounded-xl border border-border bg-muted/30 p-4">
+    <div className="grid gap-3 rounded-2xl bg-muted/50 p-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <p className="text-xs text-muted-foreground">
@@ -243,7 +247,7 @@ function StepEditor({
               <button
                 key={preset.label}
                 type="button"
-                className="rounded-full bg-background px-2.5 py-1 text-xs hover:bg-accent"
+                className="rounded-full bg-card px-2.5 py-1 text-xs hover:bg-secondary"
                 onClick={() => onChange({ delayMinutes: preset.minutes })}
               >
                 {preset.label}
@@ -263,7 +267,7 @@ function StepEditor({
           <div className="flex flex-wrap gap-1.5">
             <button
               type="button"
-              className="rounded-full bg-background px-2.5 py-1 text-xs hover:bg-accent"
+              className="rounded-full bg-card px-2.5 py-1 text-xs hover:bg-secondary"
               onClick={() => onChange({ sendAtTime: null })}
             >
               No fixed time
@@ -272,7 +276,7 @@ function StepEditor({
               <button
                 key={time}
                 type="button"
-                className="rounded-full bg-background px-2.5 py-1 text-xs hover:bg-accent"
+                className="rounded-full bg-card px-2.5 py-1 text-xs hover:bg-secondary"
                 onClick={() => onChange({ sendAtTime: time })}
               >
                 {time}
@@ -285,7 +289,7 @@ function StepEditor({
       <div className="grid gap-1.5">
         <Label>Message</Label>
         <Textarea
-          rows={5}
+          rows={4}
           value={step.body}
           onChange={(event) => onChange({ body: event.target.value })}
         />

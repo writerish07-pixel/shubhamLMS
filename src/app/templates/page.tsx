@@ -1,5 +1,5 @@
-import { TemplatesView } from "@/components/templates-view";
+import { redirect } from "next/navigation";
 
 export default function TemplatesPage() {
-  return <TemplatesView />;
+  redirect("/sequence");
 }

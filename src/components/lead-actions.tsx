@@ -45,25 +45,25 @@ export function LeadActions({
   };
 
   return (
-    <div className="flex flex-wrap items-center gap-2">
+    <div className="flex flex-wrap items-center gap-1.5">
       <Button
-        size={compact ? "sm" : "default"}
+        size="sm"
         disabled={purchased || busy !== null}
         onClick={() =>
           run("booked", `/api/leads/${lead.id}/booked`, "Marked booked")
         }
       >
-        {busy === "booked" ? "Saving…" : "Booked"}
+        {busy === "booked" ? "…" : "Booked"}
       </Button>
       <Button
-        size={compact ? "sm" : "default"}
+        size="sm"
         variant="secondary"
         disabled={purchased || busy !== null}
         onClick={() =>
           run("purchase", `/api/leads/${lead.id}/purchase`, "Marked purchased")
         }
       >
-        {busy === "purchase" ? "Saving…" : "Purchased"}
+        {busy === "purchase" ? "…" : "Sold"}
       </Button>
       {!compact && lead.autoFollowup && !purchased ? (
         <Button

@@ -1,5 +1,5 @@
-import { ImportView } from "@/components/import-view";
+import { redirect } from "next/navigation";
 
 export default function ImportPage() {
-  return <ImportView />;
+  redirect("/leads");
 }

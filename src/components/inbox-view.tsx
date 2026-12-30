@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { MessageCircle } from "lucide-react";
+import { MessageCircle, Search } from "lucide-react";
 import { LeadActions } from "@/components/lead-actions";
 import { ReplyComposer } from "@/components/reply-composer";
 import { StatusBadge } from "@/components/status-badge";
@@ -21,6 +21,7 @@ export function InboxView({ leadId }: { leadId?: string }) {
   const [messages, setMessages] = useState<MessageLog[]>([]);
   const [lead, setLead] = useState<Lead | null>(null);
   const [loading, setLoading] = useState(true);
+  const [query, setQuery] = useState("");
   const bottomRef = useRef<HTMLDivElement>(null);
 
   const loadList = useCallback(() => {
@@ -31,11 +32,7 @@ export function InboxView({ leadId }: { leadId?: string }) {
   }, []);
 
   const loadChat = useCallback(() => {
-    if (!leadId) {
-      setLead(null);
-      setMessages([]);
-      return;
-    }
+    if (!leadId) return;
     fetch(`/api/leads/${leadId}`)
       .then((response) => response.json())
       .then((data: { lead: Lead; messages: MessageLog[] }) => {
@@ -69,47 +66,69 @@ export function InboxView({ leadId }: { leadId?: string }) {
     [lead, leadId, threads],
   );
 
+  const filtered = useMemo(() => {
+    const needle = query.trim().toLowerCase();
+    if (!needle) return threads;
+    return threads.filter(
+      (thread) =>
+        thread.lead.name.toLowerCase().includes(needle) ||
+        thread.lead.phone.includes(needle) ||
+        thread.lead.model.toLowerCase().includes(needle),
+    );
+  }, [query, threads]);
+
   return (
-    <div className="flex h-[calc(100dvh-3.5rem)] min-h-[32rem] overflow-hidden rounded-none border-y border-border bg-card lg:h-[calc(100dvh-2rem)] lg:rounded-xl lg:border">
+    <div className="flex h-[calc(100dvh-3.25rem)] min-h-[32rem] overflow-hidden bg-card lg:h-dvh">
       <aside
         className={cn(
-          "w-full flex-col border-r border-border lg:flex lg:w-80",
+          "w-full flex-col border-r border-border bg-[#ffffff] lg:flex lg:w-[22rem]",
           leadId ? "hidden" : "flex",
         )}
       >
-        <div className="border-b border-border px-4 py-4">
-          <h1 className="text-sm font-semibold tracking-tight">Inbox</h1>
-          <p className="mt-0.5 text-xs text-muted-foreground">
-            Replies stay in this desk. No need to open BotSpace.
+        <div className="bg-wa-dark px-4 py-4 text-white">
+          <h1 className="text-base font-semibold">Inbox</h1>
+          <p className="mt-0.5 text-xs text-white/70">
+            Reply here — it sends on the showroom WhatsApp
           </p>
+        </div>
+        <div className="border-b border-border px-3 py-2">
+          <label className="flex items-center gap-2 rounded-full bg-muted px-3 py-2 text-sm">
+            <Search className="size-4 text-muted-foreground" />
+            <input
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder="Search chats"
+              className="w-full bg-transparent text-sm outline-none"
+            />
+          </label>
         </div>
         <div className="flex-1 overflow-y-auto">
           {loading ? (
             <p className="p-4 text-sm text-muted-foreground">Loading chats…</p>
-          ) : threads.length === 0 ? (
+          ) : filtered.length === 0 ? (
             <div className="p-6 text-sm text-muted-foreground">
-              No chats yet. Import a lead, or wait for a customer to message the
-              showroom number.
+              No chats yet. Add a lead from Pipeline, or wait for a customer
+              message.
             </div>
           ) : (
             <ul>
-              {threads.map((thread) => {
+              {filtered.map((thread) => {
                 const active = thread.lead.id === leadId;
                 return (
                   <li key={thread.lead.id}>
                     <Link
                       href={`/inbox/${thread.lead.id}`}
                       className={cn(
-                        "flex items-start gap-3 border-b border-border px-4 py-3",
-                        active ? "bg-muted" : "hover:bg-muted/50",
+                        "flex items-start gap-3 px-4 py-3",
+                        active ? "bg-[#f0f2f5]" : "hover:bg-[#f5f6f6]",
                       )}
                     >
-                      <span className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-full bg-muted text-sm font-medium">
+                      <span className="mt-0.5 flex size-11 shrink-0 items-center justify-center rounded-full bg-primary text-sm font-semibold text-white">
                         {thread.lead.name.slice(0, 1).toUpperCase()}
                       </span>
                       <span className="min-w-0 flex-1">
                         <span className="flex items-center justify-between gap-2">
-                          <span className="truncate text-sm font-medium">
+                          <span className="truncate text-sm font-semibold">
                             {thread.lead.name}
                           </span>
                           <span className="text-[11px] text-muted-foreground">
@@ -118,13 +137,18 @@ export function InboxView({ leadId }: { leadId?: string }) {
                             )}
                           </span>
                         </span>
-                        <span className="mt-0.5 block truncate text-xs text-muted-foreground">
-                          {thread.lastMessage?.body || displayPhone(thread.lead.phone)}
+                        <span className="mt-0.5 flex items-center justify-between gap-2">
+                          <span className="block truncate text-xs text-muted-foreground">
+                            {thread.lastMessage?.body ||
+                              displayPhone(thread.lead.phone)}
+                          </span>
+                          {thread.lead.unreadCount > 0 ? (
+                            <span className="rounded-full bg-primary px-1.5 text-[10px] font-semibold text-white">
+                              {thread.lead.unreadCount}
+                            </span>
+                          ) : null}
                         </span>
                       </span>
-                      {thread.lead.unreadCount > 0 ? (
-                        <span className="mt-1 size-1.5 rounded-full bg-foreground" />
-                      ) : null}
                     </Link>
                   </li>
                 );
@@ -136,33 +160,40 @@ export function InboxView({ leadId }: { leadId?: string }) {
 
       <section
         className={cn(
-          "min-w-0 flex-1 flex-col bg-background",
+          "min-w-0 flex-1 flex-col",
           leadId ? "flex" : "hidden lg:flex",
         )}
       >
         {!selected ? (
-          <div className="flex flex-1 flex-col items-center justify-center gap-2 p-8 text-center text-muted-foreground">
-            <MessageCircle className="size-8 opacity-40" />
-            <p className="text-sm">Select a chat to reply.</p>
+          <div className="wa-chat-bg flex flex-1 flex-col items-center justify-center gap-2 p-8 text-center text-muted-foreground">
+            <span className="flex size-16 items-center justify-center rounded-full bg-wa-dark text-white">
+              <MessageCircle className="size-7" />
+            </span>
+            <p className="text-sm font-medium text-foreground">
+              Select a chat to follow up
+            </p>
+            <p className="max-w-xs text-xs">
+              Auto messages, booked, and purchased all stay on this thread.
+            </p>
           </div>
         ) : (
           <>
-            <header className="flex items-start justify-between gap-3 border-b border-border bg-card px-4 py-3">
+            <header className="flex items-start justify-between gap-3 bg-wa-dark px-4 py-3 text-white">
               <div className="min-w-0">
-                <Link href="/inbox" className="text-xs text-muted-foreground lg:hidden">
+                <Link href="/inbox" className="text-xs text-white/70 lg:hidden">
                   ← Inbox
                 </Link>
-                <p className="truncate text-sm font-medium">{selected.name}</p>
-                <p className="truncate text-xs text-muted-foreground">
+                <p className="truncate text-sm font-semibold">{selected.name}</p>
+                <p className="truncate text-xs text-white/70">
                   {displayPhone(selected.phone)} · {selected.model}
                 </p>
               </div>
-              <div className="flex shrink-0 flex-col items-end gap-2">
-                <StatusBadge status={selected.status} />
-                <LeadActions lead={selected} compact />
-              </div>
+              <StatusBadge status={selected.status} />
             </header>
-            <div className="flex-1 space-y-2 overflow-y-auto px-4 py-4">
+            <div className="flex items-center justify-end border-b border-border bg-card px-4 py-2">
+              <LeadActions lead={selected} compact />
+            </div>
+            <div className="wa-chat-bg flex-1 space-y-2 overflow-y-auto px-4 py-4">
               {messages.length === 0 ? (
                 <p className="text-center text-sm text-muted-foreground">
                   No messages yet. Send the first reply below.
@@ -172,22 +203,14 @@ export function InboxView({ leadId }: { leadId?: string }) {
                   <div
                     key={message.id}
                     className={cn(
-                      "max-w-[85%] rounded-2xl px-3 py-2 text-sm",
+                      "max-w-[85%] rounded-lg px-3 py-2 text-sm shadow-sm",
                       message.direction === "out"
-                        ? "ml-auto bg-foreground text-background"
-                        : "bg-card text-foreground ring-1 ring-border",
+                        ? "ml-auto rounded-tr-sm bg-bubble text-foreground"
+                        : "rounded-tl-sm bg-white text-foreground",
                     )}
                   >
                     <p className="whitespace-pre-wrap">{message.body}</p>
-                    <p
-                      className={cn(
-                        "mt-1 text-[10px]",
-                        message.direction === "out"
-                          ? "text-background/70"
-                          : "text-muted-foreground",
-                      )}
-                    >
-                      {message.direction === "out" ? "You" : "Customer"} ·{" "}
+                    <p className="mt-1 text-right text-[10px] text-muted-foreground">
                       {formatWhen(message.createdAt)}
                       {message.status === "failed" ? " · failed" : ""}
                       {message.status === "simulated" ? " · local" : ""}
