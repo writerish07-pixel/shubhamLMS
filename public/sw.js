@@ -1,5 +1,5 @@
-const CACHE = "shubham-motors-v1";
-const PRECACHE = ["/", "/inbox", "/install", "/icons/icon-192.png"];
+const CACHE = "shubham-motors-v2";
+const PRECACHE = ["/", "/inbox", "/leads", "/sequence", "/settings", "/icons/icon-192.png"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(

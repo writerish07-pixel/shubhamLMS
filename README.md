@@ -6,15 +6,15 @@ Sales desk for **Shubham Motors**, Hero Motocorp dealer in Jaipur. Import enquir
 
 1. Bulk-import leads (name, mobile, Hero model) from a CSV template.
 2. Start an auto WhatsApp follow-up sequence for every new enquiry.
-3. Staff reply to every customer from the **इनबॉक्स** in this app — no BotSpace chat window needed.
+3. Staff reply to every customer from **Inbox** — no BotSpace chat window needed.
 4. Each enquiry WhatsApp is in Hindi and asks the customer to tap **बुकिंग**.
 5. **खरीद** marks the lead sold and takes them **out of auto follow-up**.
 
-Install on an Android phone: open the live URL in **Chrome** → menu → **Add to Home screen** / **Install app**, or use the in-app **ऐप** page.
+Install on an Android phone: open the live URL in **Chrome** → menu → **Add to Home screen** / **Install app**. Steps are also on **Settings**.
 
 Staff can also press बुकिंग / खरीद on the lead row. Customer taps and `BOOKED` / `PURCHASE` / बुकिंग / खरीद replies land on `/api/webhooks/botspace` and show in Inbox.
 
-Set follow-up **interval** (30 min / 4 hours / 1 day) and **send time** (IST, e.g. 11:00) on the Follow-up page. Each lead also has a next-WhatsApp time picker. Auto messages stay inside showroom hours (default 09:30–20:00 IST).
+Set follow-up **interval** (30 min / 4 hours / 1 day) and **send time** (IST, e.g. 11:00) on **Automation**. Each lead also has a next-WhatsApp time picker. Auto messages stay inside showroom hours (default 09:30–20:00 IST).
 
 ## Run locally
 
@@ -24,15 +24,15 @@ cp .env.example .env.local
 npm run dev
 ```
 
-Open [http://localhost:43147](http://localhost:43147). On a phone, open the same URL in Chrome and install from **ऐप**.
+Open [http://localhost:43147](http://localhost:43147). On a phone, open the same URL in Chrome and add it to the home screen.
 
 ## Inbox (replies from this app)
 
-Point the BotSpace incoming-message webhook at this app. Incoming WhatsApp appears under **इनबॉक्स**. Type a reply and it is sent as a WhatsApp session message from `+91 7240516000`. Unknown numbers are created as paused leads so staff can still answer.
+Point the BotSpace incoming-message webhook at this app. Incoming WhatsApp appears under **Inbox**. Type a reply and it is sent as a WhatsApp session message from `+91 7240516000`. Unknown numbers are created as paused leads so staff can still answer.
 
 ## Bulk upload template
 
-Download from the Import page, or use `public/shubham-motors-leads-template.csv`:
+Download from Pipeline → Import CSV, or use `public/shubham-motors-leads-template.csv`:
 
 ```csv
 name,mobile,model
@@ -50,7 +50,7 @@ This app is wired to:
 - Channel ID: `69ba3b443c58de2b169911a3`
 - WhatsApp: `+91 7240516000`
 
-Create these Meta-approved **Hindi (hi)** templates in BotSpace (quick-reply buttons required for the in-chat buttons). Open **टेम्पलेट** in the desk and press **फॉलो-अप से सिंक करें**. BotSpace Public API cannot list the template library, so this desk ships the Hindi catalog and maps the IDs below.
+Create these Meta-approved **Hindi (hi)** templates in BotSpace (quick-reply buttons required for the in-chat buttons). Open **Automation** and press **Sync to follow-up**. BotSpace Public API cannot list the template library, so this desk ships the Hindi catalog and maps the IDs below.
 
 **Why WhatsApp was failing:** enquiry messages were sent as **MARKETING** templates (Meta drops them with 131049), the API posted **4 variables** into templates that only have `{{1}}` name and `{{2}}` model (132000), then fell back to a session message **outside the 24-hour window** (131047). Auto follow-up now sends the Hindi **UTILITY** lead-follow-up template below, with two variables, and only uses session text if the customer has messaged in the last 24 hours.
 

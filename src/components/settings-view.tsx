@@ -1,11 +1,8 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { PageHeader } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -86,171 +83,151 @@ export function SettingsView() {
   };
 
   return (
-    <div>
-      <PageHeader
-        title="Settings"
-        description="Channel, templates, and the master switch for live WhatsApp."
-        actions={
-          <Button onClick={save} disabled={saving}>
-            {saving ? "Saving…" : "Save"}
-          </Button>
-        }
-      />
-
-      <div className="space-y-4">
-        <Card>
-          <CardHeader>
-            <CardTitle>Sending</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <label className="flex items-center gap-2 text-sm">
-              <Checkbox
-                checked={settings.liveWhatsApp}
-                onCheckedChange={(value) =>
-                  setSettings({ ...settings, liveWhatsApp: Boolean(value) })
-                }
-              />
-              Send live WhatsApp through BotSpace
-            </label>
-            <p className="text-sm text-muted-foreground">
-              Off means nothing goes to customer numbers. Auto follow-up, send
-              now, and test messages stay local.
-            </p>
-            <Button
-              variant="outline"
-              disabled={halting}
-              onClick={() => void halt()}
-            >
-              {halting ? "Stopping…" : "Stop all follow-ups now"}
-            </Button>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle>Showroom</CardTitle>
-          </CardHeader>
-          <CardContent className="grid gap-3 sm:grid-cols-2">
-            <Field
-              label="Business name"
-              value={settings.businessName}
-              onChange={(businessName) => setSettings({ ...settings, businessName })}
-            />
-            <Field
-              label="City"
-              value={settings.city}
-              onChange={(city) => setSettings({ ...settings, city })}
-            />
-            <Field
-              label="Showroom address"
-              value={settings.showroomAddress}
-              onChange={(showroomAddress) =>
-                setSettings({ ...settings, showroomAddress })
-              }
-            />
-            <Field
-              label="WhatsApp number"
-              value={settings.channelPhone}
-              onChange={(channelPhone) =>
-                setSettings({ ...settings, channelPhone })
-              }
-            />
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle>BotSpace</CardTitle>
-          </CardHeader>
-          <CardContent className="grid gap-3 sm:grid-cols-2">
-            <Field
-              label="API key"
-              value={settings.apiKey}
-              onChange={(apiKey) => setSettings({ ...settings, apiKey })}
-            />
-            <Field
-              label="Channel ID"
-              value={settings.channelId}
-              onChange={(channelId) => setSettings({ ...settings, channelId })}
-            />
-            <Field
-              label="Enquiry template"
-              value={settings.inquiryTemplateId}
-              onChange={(inquiryTemplateId) =>
-                setSettings({ ...settings, inquiryTemplateId })
-              }
-            />
-            <Field
-              label="Booking template"
-              value={settings.bookingTemplateId}
-              onChange={(bookingTemplateId) =>
-                setSettings({ ...settings, bookingTemplateId })
-              }
-            />
-            <Field
-              label="Purchase template"
-              value={settings.purchaseTemplateId}
-              onChange={(purchaseTemplateId) =>
-                setSettings({ ...settings, purchaseTemplateId })
-              }
-            />
-            <p className="text-sm text-muted-foreground sm:col-span-2">
-              Enquiry follow-up must be a UTILITY template. Marketing templates
-              are often dropped by WhatsApp.{" "}
-              <Link className="underline" href="/templates">
-                Open templates
-              </Link>
-            </p>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle>Webhook</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-2 text-sm text-muted-foreground">
-            <p>
-              Point BotSpace incoming messages here so customer chats land in
-              Inbox.
-            </p>
-            <code className="block rounded-lg bg-muted px-3 py-2 text-foreground">
-              /api/webhooks/botspace
-            </code>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle>Test message</CardTitle>
-          </CardHeader>
-          <CardContent className="flex flex-col gap-3 sm:flex-row sm:items-end">
-            <div className="grid flex-1 gap-1.5">
-              <Label htmlFor="testPhone">Mobile</Label>
-              <Input
-                id="testPhone"
-                value={testPhone}
-                placeholder="9876543210"
-                onChange={(event) => setTestPhone(event.target.value)}
-              />
-            </div>
-            <Button onClick={test} disabled={!testPhone}>
-              Send test
-            </Button>
-          </CardContent>
-        </Card>
-
-        <div className="flex flex-wrap gap-4 text-sm text-muted-foreground">
-          <Link className="underline" href="/activity">
-            Activity log
-          </Link>
-          <Link className="underline" href="/install">
-            Install on phone
-          </Link>
-          <Link className="underline" href="/templates">
-            Templates
-          </Link>
+    <div className="space-y-4">
+      <div className="flex items-end justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-semibold tracking-tight">Settings</h1>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Channel, templates, and the live WhatsApp switch.
+          </p>
         </div>
+        <Button onClick={save} disabled={saving}>
+          {saving ? "Saving…" : "Save"}
+        </Button>
       </div>
+
+      <section className="rounded-3xl bg-card p-5 shadow-sm">
+        <h2 className="text-sm font-semibold">Sending</h2>
+        <label className="mt-4 flex items-center gap-2 text-sm">
+          <Checkbox
+            checked={settings.liveWhatsApp}
+            onCheckedChange={(value) =>
+              setSettings({ ...settings, liveWhatsApp: Boolean(value) })
+            }
+          />
+          Send live WhatsApp through BotSpace
+        </label>
+        <p className="mt-2 text-sm text-muted-foreground">
+          Off means nothing goes to customer numbers. Auto follow-up, send now,
+          and test messages stay local.
+        </p>
+        <Button
+          className="mt-4"
+          variant="outline"
+          disabled={halting}
+          onClick={() => void halt()}
+        >
+          {halting ? "Stopping…" : "Stop all follow-ups now"}
+        </Button>
+      </section>
+
+      <section className="rounded-3xl bg-card p-5 shadow-sm">
+        <h2 className="text-sm font-semibold">Showroom</h2>
+        <div className="mt-4 grid gap-3 sm:grid-cols-2">
+          <Field
+            label="Business name"
+            value={settings.businessName}
+            onChange={(businessName) => setSettings({ ...settings, businessName })}
+          />
+          <Field
+            label="City"
+            value={settings.city}
+            onChange={(city) => setSettings({ ...settings, city })}
+          />
+          <Field
+            label="Showroom address"
+            value={settings.showroomAddress}
+            onChange={(showroomAddress) =>
+              setSettings({ ...settings, showroomAddress })
+            }
+          />
+          <Field
+            label="WhatsApp number"
+            value={settings.channelPhone}
+            onChange={(channelPhone) =>
+              setSettings({ ...settings, channelPhone })
+            }
+          />
+        </div>
+      </section>
+
+      <section className="rounded-3xl bg-card p-5 shadow-sm">
+        <h2 className="text-sm font-semibold">BotSpace</h2>
+        <div className="mt-4 grid gap-3 sm:grid-cols-2">
+          <Field
+            label="API key"
+            value={settings.apiKey}
+            onChange={(apiKey) => setSettings({ ...settings, apiKey })}
+          />
+          <Field
+            label="Channel ID"
+            value={settings.channelId}
+            onChange={(channelId) => setSettings({ ...settings, channelId })}
+          />
+          <Field
+            label="Enquiry template"
+            value={settings.inquiryTemplateId}
+            onChange={(inquiryTemplateId) =>
+              setSettings({ ...settings, inquiryTemplateId })
+            }
+          />
+          <Field
+            label="Booking template"
+            value={settings.bookingTemplateId}
+            onChange={(bookingTemplateId) =>
+              setSettings({ ...settings, bookingTemplateId })
+            }
+          />
+          <Field
+            label="Purchase template"
+            value={settings.purchaseTemplateId}
+            onChange={(purchaseTemplateId) =>
+              setSettings({ ...settings, purchaseTemplateId })
+            }
+          />
+        </div>
+        <p className="mt-3 text-sm text-muted-foreground">
+          Enquiry follow-up must be a UTILITY template. Template copy lives on
+          Automation.
+        </p>
+      </section>
+
+      <section className="rounded-3xl bg-card p-5 shadow-sm">
+        <h2 className="text-sm font-semibold">Inbox webhook</h2>
+        <p className="mt-2 text-sm text-muted-foreground">
+          Point BotSpace incoming messages here so chats land in Inbox.
+        </p>
+        <code className="mt-3 block rounded-2xl bg-muted px-3 py-2 text-sm">
+          /api/webhooks/botspace
+        </code>
+      </section>
+
+      <section className="rounded-3xl bg-card p-5 shadow-sm">
+        <h2 className="text-sm font-semibold">Test message</h2>
+        <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-end">
+          <div className="grid flex-1 gap-1.5">
+            <Label htmlFor="testPhone">Mobile</Label>
+            <Input
+              id="testPhone"
+              value={testPhone}
+              placeholder="9876543210"
+              onChange={(event) => setTestPhone(event.target.value)}
+            />
+          </div>
+          <Button onClick={test} disabled={!testPhone}>
+            Send test
+          </Button>
+        </div>
+      </section>
+
+      <section className="rounded-3xl bg-card p-5 shadow-sm">
+        <h2 className="text-sm font-semibold">Install on phone</h2>
+        <ol className="mt-3 list-decimal space-y-1 pl-5 text-sm text-muted-foreground">
+          <li>Open this desk in Chrome on Android.</li>
+          <li>Tap the menu, then Add to Home screen.</li>
+          <li>iPhone: Share → Add to Home Screen.</li>
+        </ol>
+      </section>
     </div>
   );
 }

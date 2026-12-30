@@ -1,5 +1,5 @@
-import { InstallView } from "@/components/install-view";
+import { redirect } from "next/navigation";
 
 export default function InstallPage() {
-  return <InstallView />;
+  redirect("/settings");
 }

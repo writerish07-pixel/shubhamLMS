@@ -3,10 +3,8 @@
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Copy } from "lucide-react";
-import { PageHeader } from "@/components/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import type { HarvestedTemplate } from "@/lib/botspace";
 import type { HindiTemplate } from "@/lib/hindi-templates";
 import type { SequenceStep } from "@/lib/types";
@@ -72,23 +70,22 @@ export function TemplatesView() {
   const hindiIds = new Set(data.recommended.map((row) => row.templateId));
 
   return (
-    <div>
-      <PageHeader
-        title="Templates"
-        description="Use UTILITY templates for auto follow-up. Marketing templates are often not delivered."
-        actions={
-          <Button onClick={apply} disabled={syncing}>
-            {syncing ? "Syncing…" : "Sync to follow-up"}
-          </Button>
-        }
-      />
+    <section className="space-y-4">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <h2 className="text-lg font-semibold">WhatsApp templates</h2>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Use UTILITY templates for auto follow-up. Marketing templates are
+            often not delivered.
+          </p>
+        </div>
+        <Button onClick={apply} disabled={syncing}>
+          {syncing ? "Syncing…" : "Sync to follow-up"}
+        </Button>
+      </div>
 
       <div className="space-y-4">
-        <Card>
-          <CardHeader>
-            <CardTitle>Mapped IDs</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-2 text-sm text-muted-foreground">
+        <div className="rounded-3xl bg-card p-5 text-sm text-muted-foreground shadow-sm">
             <p>
               Enquiry <code>{data.mapped.inquiry}</code> · Booking{" "}
               <code>{data.mapped.booking}</code> · Purchase{" "}
@@ -100,7 +97,7 @@ export function TemplatesView() {
                 {harvested.map((row) => (
                   <div
                     key={`${row.templateId}-${row.language ?? "na"}`}
-                    className="rounded-lg border border-border bg-muted/40 px-3 py-2"
+                    className="rounded-2xl bg-muted/40 px-3 py-2"
                   >
                     <code className="text-foreground">{row.templateId}</code>
                     {row.language ? ` · ${row.language}` : ""}
@@ -109,14 +106,13 @@ export function TemplatesView() {
                 ))}
               </div>
             ) : null}
-          </CardContent>
-        </Card>
+        </div>
 
         {data.recommended.map((row) => (
-          <Card key={row.stepId}>
-            <CardHeader className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+          <div key={row.stepId} className="rounded-3xl bg-card p-5 shadow-sm">
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
               <div>
-                <CardTitle>{row.nameHi}</CardTitle>
+                <p className="font-medium">{row.nameHi}</p>
                 <p className="mt-1 text-xs text-muted-foreground">
                   <code>{row.templateId}</code> · {row.category}
                 </p>
@@ -131,8 +127,8 @@ export function TemplatesView() {
                   <Badge variant="secondary">No button</Badge>
                 )}
               </div>
-            </CardHeader>
-            <CardContent className="grid gap-3 lg:grid-cols-2">
+            </div>
+            <div className="mt-4 grid gap-3 lg:grid-cols-2">
               <div>
                 <p className="mb-1 text-xs text-muted-foreground">Desk / session</p>
                 <pre className="whitespace-pre-wrap rounded-lg bg-muted/50 p-3 text-xs">
@@ -155,10 +151,10 @@ export function TemplatesView() {
                   {row.metaBody}
                 </pre>
               </div>
-            </CardContent>
-          </Card>
+            </div>
+          </div>
         ))}
       </div>
-    </div>
+    </section>
   );
 }

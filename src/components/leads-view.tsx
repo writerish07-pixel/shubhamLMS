@@ -4,10 +4,9 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { LeadActions } from "@/components/lead-actions";
-import { PageHeader } from "@/components/page-header";
+import { ImportView } from "@/components/import-view";
 import { StatusBadge } from "@/components/status-badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Dialog,
   DialogContent,
@@ -18,34 +17,24 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
 import { HERO_MODELS } from "@/lib/copy";
 import { formatWhen } from "@/lib/format";
 import { displayPhone } from "@/lib/phones";
 import type { Lead, LeadStatus } from "@/lib/types";
 
-const FILTERS: { id: "all" | LeadStatus; label: string }[] = [
-  { id: "all", label: "All" },
-  { id: "following", label: "Following" },
-  { id: "booked", label: "Booked" },
-  { id: "purchased", label: "Purchased" },
-  { id: "paused", label: "Paused" },
-  { id: "exhausted", label: "Done" },
-  { id: "failed", label: "Failed" },
+const COLUMNS: { id: LeadStatus; label: string; hint: string }[] = [
+  { id: "following", label: "Follow-up", hint: "Auto WhatsApp running" },
+  { id: "booked", label: "Booked", hint: "Visit confirmed" },
+  { id: "purchased", label: "Sold", hint: "Follow-up stopped" },
+  { id: "paused", label: "Paused", hint: "Not messaging" },
+  { id: "failed", label: "Needs fix", hint: "Send error" },
 ];
 
 export function LeadsView() {
   const [leads, setLeads] = useState<Lead[]>([]);
   const [query, setQuery] = useState("");
-  const [filter, setFilter] = useState<(typeof FILTERS)[number]["id"]>("all");
   const [open, setOpen] = useState(false);
+  const [importOpen, setImportOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [form, setForm] = useState({
     name: "",
@@ -70,15 +59,14 @@ export function LeadsView() {
   const filtered = useMemo(() => {
     const needle = query.trim().toLowerCase();
     return leads.filter((lead) => {
-      const matchesFilter = filter === "all" || lead.status === filter;
-      const matchesQuery =
-        !needle ||
+      if (!needle) return true;
+      return (
         lead.name.toLowerCase().includes(needle) ||
         lead.phone.includes(needle) ||
-        lead.model.toLowerCase().includes(needle);
-      return matchesFilter && matchesQuery;
+        lead.model.toLowerCase().includes(needle)
+      );
     });
-  }, [leads, query, filter]);
+  }, [leads, query]);
 
   const addLead = async () => {
     setSaving(true);
@@ -102,150 +90,113 @@ export function LeadsView() {
   };
 
   return (
-    <div>
-      <PageHeader
-        title="Leads"
-        description="Every enquiry, booking, and sale. Follow-up runs until the customer purchases."
-        actions={
-          <>
-            <Button
-              variant="outline"
-              nativeButton={false}
-              render={<Link href="/import" />}
-            >
-              Import CSV
-            </Button>
-            <Button onClick={() => setOpen(true)}>Add lead</Button>
-          </>
-        }
-      />
-
-      <div className="mb-5 flex flex-col gap-3 lg:flex-row lg:items-center">
-        <Input
-          placeholder="Search name, mobile or model"
-          value={query}
-          onChange={(event) => setQuery(event.target.value)}
-          className="lg:max-w-sm"
-        />
-        <div className="flex flex-wrap gap-1.5">
-          {FILTERS.map((item) => (
-            <Button
-              key={item.id}
-              size="sm"
-              variant={filter === item.id ? "default" : "outline"}
-              onClick={() => setFilter(item.id)}
-            >
-              {item.label}
-            </Button>
-          ))}
+    <div className="flex h-[calc(100dvh-3.25rem)] flex-col lg:h-dvh">
+      <div className="flex flex-col gap-3 border-b border-border bg-card px-4 py-4 sm:flex-row sm:items-center sm:justify-between lg:px-6">
+        <div>
+          <h1 className="text-lg font-semibold">Pipeline</h1>
+          <p className="text-xs text-muted-foreground">
+            Move leads from enquiry to booked visit to sale.
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <Input
+            placeholder="Search pipeline"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            className="h-9 w-full rounded-full sm:w-56"
+          />
+          <Button variant="outline" onClick={() => setImportOpen(true)}>
+            Import CSV
+          </Button>
+          <Button onClick={() => setOpen(true)}>Add lead</Button>
         </div>
       </div>
 
-      {filtered.length === 0 ? (
-        <Card className="border-dashed">
-          <CardHeader>
-            <CardTitle>
-              {leads.length === 0 ? "No leads yet" : "No leads match"}
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="text-sm text-muted-foreground">
-            {leads.length === 0
-              ? "Add a walk-in or upload a CSV from Import."
-              : "Try another status or search."}
-          </CardContent>
-        </Card>
-      ) : (
-        <>
-          <div className="space-y-3 lg:hidden">
-            {filtered.map((lead) => (
-              <Card key={lead.id}>
-                <CardContent className="space-y-3 py-4">
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="min-w-0">
-                      <Link
-                        href={`/leads/${lead.id}`}
-                        className="font-medium hover:underline"
-                      >
-                        {lead.name}
-                      </Link>
-                      <p className="mt-0.5 text-xs text-muted-foreground">
-                        {displayPhone(lead.phone)} · {lead.model}
-                      </p>
-                    </div>
-                    <StatusBadge status={lead.status} />
+      <div className="flex-1 overflow-x-auto p-4 pb-24 lg:pb-4">
+        <div className="flex min-w-[68rem] gap-3">
+          {COLUMNS.map((column) => {
+            const items = filtered.filter(
+              (lead) =>
+                lead.status === column.id ||
+                (column.id === "following" && lead.status === "exhausted"),
+            );
+            return (
+              <section
+                key={column.id}
+                className="flex w-72 shrink-0 flex-col rounded-3xl bg-[#e9edef]/70 p-3"
+              >
+                <div className="mb-3 flex items-center justify-between px-1">
+                  <div>
+                    <h2 className="text-sm font-semibold">{column.label}</h2>
+                    <p className="text-[11px] text-muted-foreground">
+                      {column.hint}
+                    </p>
                   </div>
-                  <p className="text-xs text-muted-foreground">
-                    Next:{" "}
-                    {lead.status === "purchased"
-                      ? "Stopped"
-                      : formatWhen(lead.nextFollowupAt)}
-                  </p>
-                  <LeadActions lead={lead} compact />
-                </CardContent>
-              </Card>
-            ))}
-          </div>
-          <Card className="hidden lg:block">
-            <CardContent className="px-0">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Customer</TableHead>
-                    <TableHead>Model</TableHead>
-                    <TableHead>Status</TableHead>
-                    <TableHead>Next message</TableHead>
-                    <TableHead className="text-right">Actions</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {filtered.map((lead) => (
-                    <TableRow key={lead.id}>
-                      <TableCell>
-                        <Link
-                          href={`/leads/${lead.id}`}
-                          className="font-medium hover:underline"
-                        >
-                          {lead.name}
-                        </Link>
-                        <p className="text-xs text-muted-foreground">
-                          {displayPhone(lead.phone)}
+                  <span className="rounded-full bg-white px-2 py-0.5 text-xs font-medium shadow-sm">
+                    {items.length}
+                  </span>
+                </div>
+                <div className="flex flex-1 flex-col gap-2 overflow-y-auto">
+                  {items.length === 0 ? (
+                    <p className="px-1 py-6 text-center text-xs text-muted-foreground">
+                      Empty
+                    </p>
+                  ) : (
+                    items.map((lead) => (
+                      <article
+                        key={lead.id}
+                        className="rounded-2xl bg-card p-3 shadow-sm"
+                      >
+                        <div className="flex items-start gap-2">
+                          <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-secondary text-xs font-semibold text-primary">
+                            {lead.name.slice(0, 1).toUpperCase()}
+                          </span>
+                          <div className="min-w-0 flex-1">
+                            <Link
+                              href={`/inbox/${lead.id}`}
+                              className="block truncate text-sm font-semibold hover:underline"
+                            >
+                              {lead.name}
+                            </Link>
+                            <p className="truncate text-xs text-muted-foreground">
+                              {lead.model}
+                            </p>
+                            <p className="truncate text-[11px] text-muted-foreground">
+                              {displayPhone(lead.phone)}
+                            </p>
+                          </div>
+                          <StatusBadge status={lead.status} />
+                        </div>
+                        <p className="mt-2 text-[11px] text-muted-foreground">
+                          Next:{" "}
+                          {lead.status === "purchased"
+                            ? "Stopped"
+                            : formatWhen(lead.nextFollowupAt)}
                         </p>
                         {lead.lastError ? (
-                          <p className="mt-1 max-w-xs text-xs text-destructive">
+                          <p className="mt-1 line-clamp-2 text-[11px] text-destructive">
                             {lead.lastError}
                           </p>
                         ) : null}
-                      </TableCell>
-                      <TableCell>{lead.model}</TableCell>
-                      <TableCell>
-                        <StatusBadge status={lead.status} />
-                      </TableCell>
-                      <TableCell className="text-muted-foreground">
-                        {lead.status === "purchased"
-                          ? "Stopped"
-                          : formatWhen(lead.nextFollowupAt)}
-                      </TableCell>
-                      <TableCell className="text-right">
-                        <div className="flex justify-end">
+                        <div className="mt-2">
                           <LeadActions lead={lead} compact />
                         </div>
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </CardContent>
-          </Card>
-        </>
-      )}
+                      </article>
+                    ))
+                  )}
+                </div>
+              </section>
+            );
+          })}
+        </div>
+      </div>
 
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle>Add lead</DialogTitle>
             <DialogDescription>
-              Name, WhatsApp number, and the model they asked for. Follow-up
-              stays paused until you resume it.
+              Walk-in enquiry. Follow-up stays paused until you resume it.
             </DialogDescription>
           </DialogHeader>
           <div className="grid gap-3">
@@ -292,6 +243,19 @@ export function LeadsView() {
               {saving ? "Saving…" : "Save lead"}
             </Button>
           </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={importOpen} onOpenChange={setImportOpen}>
+        <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-3xl">
+          <DialogHeader>
+            <DialogTitle>Import leads</DialogTitle>
+            <DialogDescription>
+              CSV of name, mobile, and model. Follow-up stays off unless you
+              tick it.
+            </DialogDescription>
+          </DialogHeader>
+          <ImportView embedded />
         </DialogContent>
       </Dialog>
     </div>

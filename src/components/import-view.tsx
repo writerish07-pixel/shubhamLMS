@@ -2,9 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
-import { PageHeader } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
   Table,
@@ -17,7 +15,7 @@ import {
 import { parseLeadCsv, type ParsedLeadRow } from "@/lib/csv";
 import { downloadLeadTemplate } from "@/lib/download-template";
 
-export function ImportView() {
+export function ImportView({ embedded = false }: { embedded?: boolean }) {
   const [rows, setRows] = useState<ParsedLeadRow[]>([]);
   const [fileName, setFileName] = useState<string | null>(null);
   const [startFollowup, setStartFollowup] = useState(false);
@@ -82,110 +80,81 @@ export function ImportView() {
   };
 
   return (
-    <div>
-      <PageHeader
-        title="Import"
-        description="Upload name, mobile, and model. Duplicates are skipped. Follow-up stays off unless you turn it on."
-        actions={
-          <Button
-            variant="outline"
-            onClick={() => {
-              void downloadLeadTemplate();
-            }}
-          >
+    <div className="space-y-4">
+      {!embedded ? (
+        <div className="flex items-center justify-between">
+          <h1 className="text-2xl font-semibold">Import</h1>
+          <Button variant="outline" onClick={() => void downloadLeadTemplate()}>
             Download template
           </Button>
-        }
-      />
+        </div>
+      ) : (
+        <Button variant="outline" size="sm" onClick={() => void downloadLeadTemplate()}>
+          Download CSV template
+        </Button>
+      )}
 
-      <div className="grid gap-4 lg:grid-cols-2">
-        <Card>
-          <CardHeader>
-            <CardTitle>CSV format</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-3">
-            <p className="text-sm text-muted-foreground">
-              Columns: <code>name</code>, <code>mobile</code>, <code>model</code>.
-              10-digit numbers are stored as +91.
-            </p>
-            <pre className="overflow-x-auto rounded-lg bg-muted p-3 text-xs">
-{`name,mobile,model
-Rajesh Sharma,9876543210,Splendor Plus
-Priya Verma,9123456789,Xtreme 160R`}
-            </pre>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader>
-            <CardTitle>Upload</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <label className="flex cursor-pointer flex-col items-center justify-center rounded-xl border border-dashed border-border bg-muted/40 px-4 py-10 text-center">
-              <span className="text-sm font-medium">Drop CSV or browse</span>
-              <span className="mt-1 text-sm text-muted-foreground">
-                {fileName ?? ".csv with name, mobile, model"}
-              </span>
-              <input
-                type="file"
-                accept=".csv,text/csv"
-                className="sr-only"
-                onChange={(event) => {
-                  const file = event.target.files?.[0];
-                  if (file) void onFile(file);
-                }}
-              />
-            </label>
-            <label className="flex items-center gap-2 text-sm">
-              <Checkbox
-                checked={startFollowup}
-                onCheckedChange={(value) => setStartFollowup(Boolean(value))}
-              />
-              Start auto follow-up on import
-            </label>
-            <Button onClick={importRows} disabled={busy || validCount === 0}>
-              {busy ? "Importing…" : `Import ${validCount || ""} leads`}
-            </Button>
-            {result ? <p className="text-sm text-muted-foreground">{result}</p> : null}
-          </CardContent>
-        </Card>
-      </div>
+      <p className="text-sm text-muted-foreground">
+        Columns: name, mobile, model. 10-digit numbers are stored as +91.
+      </p>
+      <label className="flex cursor-pointer flex-col items-center justify-center rounded-2xl border border-dashed border-border bg-muted/40 px-4 py-8 text-center">
+        <span className="text-sm font-medium">Drop CSV or browse</span>
+        <span className="mt-1 text-sm text-muted-foreground">
+          {fileName ?? ".csv with name, mobile, model"}
+        </span>
+        <input
+          type="file"
+          accept=".csv,text/csv"
+          className="sr-only"
+          onChange={(event) => {
+            const file = event.target.files?.[0];
+            if (file) void onFile(file);
+          }}
+        />
+      </label>
+      <label className="flex items-center gap-2 text-sm">
+        <Checkbox
+          checked={startFollowup}
+          onCheckedChange={(value) => setStartFollowup(Boolean(value))}
+        />
+        Start auto follow-up on import
+      </label>
+      <Button onClick={importRows} disabled={busy || validCount === 0}>
+        {busy ? "Importing…" : `Import ${validCount || ""} leads`}
+      </Button>
+      {result ? <p className="text-sm text-muted-foreground">{result}</p> : null}
 
       {rows.length > 0 ? (
-        <Card className="mt-4">
-          <CardHeader>
-            <CardTitle>Preview</CardTitle>
-          </CardHeader>
-          <CardContent className="px-0">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Row</TableHead>
-                  <TableHead>Name</TableHead>
-                  <TableHead>Mobile</TableHead>
-                  <TableHead>Model</TableHead>
-                  <TableHead>Check</TableHead>
+        <div className="overflow-x-auto rounded-2xl border border-border">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Row</TableHead>
+                <TableHead>Name</TableHead>
+                <TableHead>Mobile</TableHead>
+                <TableHead>Model</TableHead>
+                <TableHead>Check</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {rows.map((row) => (
+                <TableRow key={`${row.row}-${row.mobile}`}>
+                  <TableCell>{row.row}</TableCell>
+                  <TableCell>{row.name || "—"}</TableCell>
+                  <TableCell>{row.phone || row.mobile || "—"}</TableCell>
+                  <TableCell>{row.model || "—"}</TableCell>
+                  <TableCell
+                    className={
+                      row.error ? "text-destructive" : "text-muted-foreground"
+                    }
+                  >
+                    {row.error ?? "Ready"}
+                  </TableCell>
                 </TableRow>
-              </TableHeader>
-              <TableBody>
-                {rows.map((row) => (
-                  <TableRow key={`${row.row}-${row.mobile}`}>
-                    <TableCell>{row.row}</TableCell>
-                    <TableCell>{row.name || "—"}</TableCell>
-                    <TableCell>{row.phone || row.mobile || "—"}</TableCell>
-                    <TableCell>{row.model || "—"}</TableCell>
-                    <TableCell
-                      className={
-                        row.error ? "text-destructive" : "text-muted-foreground"
-                      }
-                    >
-                      {row.error ?? "Ready"}
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </CardContent>
-        </Card>
+              ))}
+            </TableBody>
+          </Table>
+        </div>
       ) : null}
     </div>
   );

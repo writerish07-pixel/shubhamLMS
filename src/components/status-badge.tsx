@@ -2,9 +2,9 @@ import { Badge } from "@/components/ui/badge";
 import type { LeadStatus } from "@/lib/types";
 
 const LABELS: Record<LeadStatus, string> = {
-  following: "Following",
+  following: "Follow-up",
   booked: "Booked",
-  purchased: "Purchased",
+  purchased: "Sold",
   paused: "Paused",
   exhausted: "Done",
   failed: "Failed",
@@ -12,12 +12,12 @@ const LABELS: Record<LeadStatus, string> = {
 
 export function StatusBadge({ status }: { status: LeadStatus }) {
   const styles: Record<LeadStatus, string> = {
-    following: "bg-muted text-foreground border-transparent",
-    booked: "bg-muted text-foreground border-transparent",
-    purchased: "bg-foreground text-background border-transparent",
-    paused: "border-border text-muted-foreground",
-    exhausted: "border-border text-muted-foreground",
-    failed: "bg-destructive/10 text-destructive border-transparent",
+    following: "border-transparent bg-[#d9fdd3] text-[#075e54]",
+    booked: "border-transparent bg-[#d1f4fa] text-[#0b6a7a]",
+    purchased: "border-transparent bg-primary text-white",
+    paused: "border-transparent bg-amber-100 text-amber-800",
+    exhausted: "border-transparent bg-muted text-muted-foreground",
+    failed: "border-transparent bg-destructive/10 text-destructive",
   };
 
   return (
