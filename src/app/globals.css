@@ -9,7 +9,7 @@
   --color-foreground: var(--foreground);
   --font-sans: var(--font-outfit), var(--font-devanagari), ui-sans-serif, system-ui, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  --font-heading: var(--font-bebas), var(--font-outfit), sans-serif;
+  --font-heading: var(--font-outfit), sans-serif;
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -49,38 +49,38 @@
 }
 
 :root {
-  --background: #f3eee6;
-  --foreground: #1c1412;
-  --card: #fffcf7;
-  --card-foreground: #1c1412;
-  --popover: #fffcf7;
-  --popover-foreground: #1c1412;
-  --primary: #c8102e;
-  --primary-foreground: #fff7f4;
-  --secondary: #1a1513;
-  --secondary-foreground: #f7f1e8;
-  --muted: #ebe3d6;
-  --muted-foreground: #6b5e55;
-  --accent: #f0d9b5;
-  --accent-foreground: #1c1412;
+  --background: #f7f7f6;
+  --foreground: #171717;
+  --card: #ffffff;
+  --card-foreground: #171717;
+  --popover: #ffffff;
+  --popover-foreground: #171717;
+  --primary: #171717;
+  --primary-foreground: #fafafa;
+  --secondary: #f0f0ee;
+  --secondary-foreground: #171717;
+  --muted: #f0f0ee;
+  --muted-foreground: #73736e;
+  --accent: #f0f0ee;
+  --accent-foreground: #171717;
   --destructive: #b42318;
-  --border: #e4d8c8;
-  --input: #e4d8c8;
-  --ring: #c8102e;
+  --border: #e8e8e4;
+  --input: #e8e8e4;
+  --ring: #171717;
   --chart-1: oklch(0.87 0 0);
   --chart-2: oklch(0.556 0 0);
   --chart-3: oklch(0.439 0 0);
   --chart-4: oklch(0.371 0 0);
   --chart-5: oklch(0.269 0 0);
-  --radius: 0.625rem;
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.205 0 0);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
+  --radius: 0.75rem;
+  --sidebar: #ffffff;
+  --sidebar-foreground: #171717;
+  --sidebar-primary: #171717;
+  --sidebar-primary-foreground: #fafafa;
+  --sidebar-accent: #f7f7f6;
+  --sidebar-accent-foreground: #171717;
+  --sidebar-border: #e8e8e4;
+  --sidebar-ring: #171717;
 }
 
 .dark {
@@ -126,9 +126,5 @@
   }
   html {
     @apply font-sans;
-  }
-  .hero-rail {
-    height: 4px;
-    background: linear-gradient(90deg, #c8102e 0%, #c8102e 42%, #111 42%, #111 58%, #e2c9a2 58%);
   }
 }

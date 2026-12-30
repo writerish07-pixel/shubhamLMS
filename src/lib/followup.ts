@@ -104,7 +104,57 @@ async function deliverStep(
   return result;
 }
 
+export async function haltAllSending() {
+  return withStore((store) => {
+    store.settings.liveWhatsApp = false;
+    let paused = 0;
+    for (const lead of store.leads) {
+      if (lead.status === "purchased") continue;
+      const wasActive = lead.autoFollowup || lead.status !== "paused";
+      lead.status = "paused";
+      lead.autoFollowup = false;
+      lead.nextFollowupAt = null;
+      touchLead(lead);
+      if (wasActive) paused += 1;
+    }
+    return { paused, liveWhatsApp: false as const };
+  });
+}
+
+export async function setLiveWhatsApp(live: boolean) {
+  return withStore((store) => {
+    store.settings.liveWhatsApp = live;
+    return store.settings;
+  });
+}
+
+export async function resumeAllFollowups() {
+  return withStore((store) => {
+    let resumed = 0;
+    for (const lead of store.leads) {
+      if (lead.status === "purchased") continue;
+      if (lead.status !== "paused" && lead.autoFollowup) continue;
+      lead.autoFollowup = true;
+      lead.status = lead.stage === "booking" ? "booked" : "following";
+      const steps = activeSequence(store, lead.stage);
+      const step = steps[lead.nextStepIndex] ?? steps[0];
+      if (step) {
+        lead.nextStepIndex = steps[lead.nextStepIndex] ? lead.nextStepIndex : 0;
+        scheduleStep(lead, store.settings, step, new Date());
+      } else {
+        lead.nextFollowupAt = new Date().toISOString();
+      }
+      touchLead(lead);
+      resumed += 1;
+    }
+    return { resumed };
+  });
+}
+
 export async function processDueFollowups(limit = 20) {
+  const live = await withStore((store) => store.settings.liveWhatsApp);
+  if (!live) return { processed: 0, sent: 0, failed: 0 };
+
   const dueIds = await withStore((store) => {
     const now = Date.now();
     return store.leads

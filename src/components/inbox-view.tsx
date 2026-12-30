@@ -70,26 +70,26 @@ export function InboxView({ leadId }: { leadId?: string }) {
   );
 
   return (
-    <div className="flex h-[calc(100dvh-7.5rem)] min-h-[32rem] overflow-hidden rounded-xl border border-border bg-card shadow-sm">
+    <div className="flex h-[calc(100dvh-3.5rem)] min-h-[32rem] overflow-hidden rounded-none border-y border-border bg-card lg:h-[calc(100dvh-2rem)] lg:rounded-xl lg:border">
       <aside
         className={cn(
-          "w-full flex-col border-r border-border lg:flex lg:w-96",
+          "w-full flex-col border-r border-border lg:flex lg:w-80",
           leadId ? "hidden" : "flex",
         )}
       >
-        <div className="border-b border-border px-4 py-3">
-          <h1 className="font-heading text-2xl tracking-wide">इनबॉक्स</h1>
-          <p className="text-xs text-muted-foreground">
-            सारे व्हाट्सऐप जवाब यहीं से भेजें। BotSpace खोलने की ज़रूरत नहीं।
+        <div className="border-b border-border px-4 py-4">
+          <h1 className="text-sm font-semibold tracking-tight">Inbox</h1>
+          <p className="mt-0.5 text-xs text-muted-foreground">
+            Replies stay in this desk. No need to open BotSpace.
           </p>
         </div>
         <div className="flex-1 overflow-y-auto">
           {loading ? (
-            <p className="p-4 text-sm text-muted-foreground">चैट लोड हो रही हैं…</p>
+            <p className="p-4 text-sm text-muted-foreground">Loading chats…</p>
           ) : threads.length === 0 ? (
             <div className="p-6 text-sm text-muted-foreground">
-              अभी कोई चैट नहीं। लीड इम्पोर्ट करें, या ग्राहक +91 72405 16000
-              पर मैसेज करे — वह यहीं दिखेगा।
+              No chats yet. Import a lead, or wait for a customer to message the
+              showroom number.
             </div>
           ) : (
             <ul>
@@ -100,18 +100,22 @@ export function InboxView({ leadId }: { leadId?: string }) {
                     <Link
                       href={`/inbox/${thread.lead.id}`}
                       className={cn(
-                        "flex items-start gap-3 border-b border-border/60 px-4 py-3",
-                        active ? "bg-accent" : "hover:bg-muted/60",
+                        "flex items-start gap-3 border-b border-border px-4 py-3",
+                        active ? "bg-muted" : "hover:bg-muted/50",
                       )}
                     >
-                      <span className="mt-0.5 flex size-10 shrink-0 items-center justify-center rounded-full bg-[#c8102e] text-sm font-medium text-white">
+                      <span className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-full bg-muted text-sm font-medium">
                         {thread.lead.name.slice(0, 1).toUpperCase()}
                       </span>
                       <span className="min-w-0 flex-1">
                         <span className="flex items-center justify-between gap-2">
-                          <span className="truncate font-medium">{thread.lead.name}</span>
+                          <span className="truncate text-sm font-medium">
+                            {thread.lead.name}
+                          </span>
                           <span className="text-[11px] text-muted-foreground">
-                            {formatWhen(thread.lastMessage?.createdAt ?? thread.lead.updatedAt)}
+                            {formatWhen(
+                              thread.lastMessage?.createdAt ?? thread.lead.updatedAt,
+                            )}
                           </span>
                         </span>
                         <span className="mt-0.5 block truncate text-xs text-muted-foreground">
@@ -119,9 +123,7 @@ export function InboxView({ leadId }: { leadId?: string }) {
                         </span>
                       </span>
                       {thread.lead.unreadCount > 0 ? (
-                        <span className="mt-1 rounded-full bg-[#c8102e] px-1.5 text-[11px] text-white">
-                          {thread.lead.unreadCount}
-                        </span>
+                        <span className="mt-1 size-1.5 rounded-full bg-foreground" />
                       ) : null}
                     </Link>
                   </li>
@@ -134,24 +136,24 @@ export function InboxView({ leadId }: { leadId?: string }) {
 
       <section
         className={cn(
-          "min-w-0 flex-1 flex-col bg-[#efe7da]",
+          "min-w-0 flex-1 flex-col bg-background",
           leadId ? "flex" : "hidden lg:flex",
         )}
       >
         {!selected ? (
           <div className="flex flex-1 flex-col items-center justify-center gap-2 p-8 text-center text-muted-foreground">
-            <MessageCircle className="size-10 opacity-40" />
-            <p>चैट चुनें। जवाब इसी ऐप से व्हाट्सऐप पर जाएगा।</p>
+            <MessageCircle className="size-8 opacity-40" />
+            <p className="text-sm">Select a chat to reply.</p>
           </div>
         ) : (
           <>
-            <header className="flex items-start justify-between gap-3 border-b border-border bg-[#16110f] px-3 py-2 text-[#f7f1e8]">
+            <header className="flex items-start justify-between gap-3 border-b border-border bg-card px-4 py-3">
               <div className="min-w-0">
-                <Link href="/inbox" className="text-xs text-[#e2c9a2] lg:hidden">
-                  ← इनबॉक्स
+                <Link href="/inbox" className="text-xs text-muted-foreground lg:hidden">
+                  ← Inbox
                 </Link>
-                <p className="truncate font-medium">{selected.name}</p>
-                <p className="truncate text-xs text-[#e2c9a2]">
+                <p className="truncate text-sm font-medium">{selected.name}</p>
+                <p className="truncate text-xs text-muted-foreground">
                   {displayPhone(selected.phone)} · {selected.model}
                 </p>
               </div>
@@ -160,25 +162,32 @@ export function InboxView({ leadId }: { leadId?: string }) {
                 <LeadActions lead={selected} compact />
               </div>
             </header>
-            <div className="flex-1 space-y-2 overflow-y-auto px-3 py-3">
+            <div className="flex-1 space-y-2 overflow-y-auto px-4 py-4">
               {messages.length === 0 ? (
                 <p className="text-center text-sm text-muted-foreground">
-                  अभी इस नंबर पर कोई मैसेज नहीं। नीचे से पहला जवाब भेजें।
+                  No messages yet. Send the first reply below.
                 </p>
               ) : (
                 messages.map((message) => (
                   <div
                     key={message.id}
                     className={cn(
-                      "max-w-[85%] rounded-2xl px-3 py-2 text-sm shadow-sm",
+                      "max-w-[85%] rounded-2xl px-3 py-2 text-sm",
                       message.direction === "out"
-                        ? "ml-auto bg-[#d9fdd3] text-[#1c1412]"
-                        : "bg-white text-[#1c1412]",
+                        ? "ml-auto bg-foreground text-background"
+                        : "bg-card text-foreground ring-1 ring-border",
                     )}
                   >
                     <p className="whitespace-pre-wrap">{message.body}</p>
-                    <p className="mt-1 text-[10px] text-muted-foreground">
-                      {message.direction === "out" ? "आप" : "ग्राहक"} ·{" "}
+                    <p
+                      className={cn(
+                        "mt-1 text-[10px]",
+                        message.direction === "out"
+                          ? "text-background/70"
+                          : "text-muted-foreground",
+                      )}
+                    >
+                      {message.direction === "out" ? "You" : "Customer"} ·{" "}
                       {formatWhen(message.createdAt)}
                       {message.status === "failed" ? " · failed" : ""}
                       {message.status === "simulated" ? " · local" : ""}

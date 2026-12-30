@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Bebas_Neue, Noto_Sans_Devanagari, Outfit } from "next/font/google";
+import { Noto_Sans_Devanagari, Outfit } from "next/font/google";
 import { AppShell } from "@/components/app-shell";
 import { Providers } from "@/components/providers";
 import "./globals.css";
@@ -9,12 +9,6 @@ const outfit = Outfit({
   variable: "--font-outfit",
 });
 
-const bebas = Bebas_Neue({
-  weight: "400",
-  subsets: ["latin"],
-  variable: "--font-bebas",
-});
-
 const notoDevanagari = Noto_Sans_Devanagari({
   subsets: ["devanagari"],
   weight: ["400", "600", "700"],
@@ -22,14 +16,14 @@ const notoDevanagari = Noto_Sans_Devanagari({
 });
 
 export const metadata: Metadata = {
-  title: "Shubham Motors · Hero WhatsApp desk",
+  title: "Shubham Motors",
   description:
-    "Import Hero Motocorp leads, send Hindi WhatsApp follow-up, and reply from this desk. Install on Android from Chrome.",
+    "WhatsApp follow-up desk for Hero Motocorp showroom leads in Jaipur.",
   applicationName: "Shubham Motors",
   appleWebApp: {
     capable: true,
     title: "Shubham Motors",
-    statusBarStyle: "black-translucent",
+    statusBarStyle: "default",
   },
   icons: {
     icon: [
@@ -41,7 +35,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#c8102e",
+  themeColor: "#f7f7f6",
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
@@ -51,7 +45,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      className={`${outfit.variable} ${bebas.variable} ${notoDevanagari.variable} h-full antialiased`}
+      suppressHydrationWarning
+      className={`${outfit.variable} ${notoDevanagari.variable} h-full antialiased`}
     >
       <body className="min-h-full bg-background font-sans text-foreground">
         <Providers>

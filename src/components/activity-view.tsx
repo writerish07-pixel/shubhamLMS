@@ -1,7 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { PageHeader } from "@/components/page-header";
+import { Card, CardContent } from "@/components/ui/card";
 import { formatWhen } from "@/lib/format";
 import type { MessageLog } from "@/lib/types";
 
@@ -22,28 +23,21 @@ export function ActivityView() {
   }, [load]);
 
   return (
-    <div className="space-y-5">
-      <div>
-        <h1 className="font-heading text-3xl tracking-wide">Activity</h1>
-        <p className="mt-1 text-muted-foreground">
-          Every auto WhatsApp, Booked tap, and Purchase tap for Shubham Motors.
-        </p>
-      </div>
+    <div>
+      <PageHeader
+        title="Activity"
+        description="Every auto WhatsApp, booked tap, and purchase tap."
+      />
       <Card>
-        <CardHeader>
-          <CardTitle>Message log</CardTitle>
-        </CardHeader>
-        <CardContent>
+        <CardContent className="py-5">
           {messages.length === 0 ? (
-            <p className="text-muted-foreground">
-              No messages yet. Import leads to start the first follow-up.
-            </p>
+            <p className="text-sm text-muted-foreground">No messages yet.</p>
           ) : (
             <ol className="space-y-4">
               {messages.map((message) => (
                 <li
                   key={message.id}
-                  className="border-b border-border/70 pb-4 last:border-0 last:pb-0"
+                  className="border-b border-border pb-4 last:border-0 last:pb-0"
                 >
                   <p className="text-xs text-muted-foreground">
                     {message.direction === "out" ? "Outbound" : "Inbound"} ·{" "}

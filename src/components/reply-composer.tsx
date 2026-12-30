@@ -7,9 +7,9 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 
 const QUICK = [
-  "जी, शुभम मोटर्स जयपुर से बात हो रही है। कैसे मदद करें?",
-  "शोरूम आ जाएँ — टेस्ट राइड तैयार है।",
-  "ऑन-रोड कीमत और ईएमआई बताते हैं, मॉडल कन्फर्म कीजिए।",
+  "Ji, Shubham Motors Jaipur se baat ho rahi hai. Kaise madad karein?",
+  "Showroom aa jaiye — test ride taiyar hai.",
+  "On-road price aur EMI bataate hain, model confirm kijiye.",
 ];
 
 export function ReplyComposer({
@@ -38,7 +38,11 @@ export function ReplyComposer({
       }
       setText("");
       window.dispatchEvent(new Event("leads-updated"));
-      toast.success(data.result?.simulated ? "Saved locally (live WhatsApp off)" : "WhatsApp भेज दिया");
+      toast.success(
+        data.result?.simulated
+          ? "Saved locally (WhatsApp sending is off)"
+          : "Reply sent",
+      );
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Reply failed");
     } finally {
@@ -66,7 +70,7 @@ export function ReplyComposer({
         <Textarea
           rows={compact ? 2 : 3}
           value={text}
-          placeholder="यहाँ जवाब लिखें — यह व्हाट्सऐप पर जाएगा"
+          placeholder="Write a reply — it sends on WhatsApp"
           onChange={(event) => setText(event.target.value)}
           onKeyDown={(event) => {
             if (event.key === "Enter" && !event.shiftKey) {
@@ -81,7 +85,7 @@ export function ReplyComposer({
           onClick={() => void send()}
         >
           <Send className="size-4" />
-          {sending ? "…" : "भेजें"}
+          {sending ? "…" : "Send"}
         </Button>
       </div>
     </div>
