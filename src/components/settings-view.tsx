@@ -107,6 +107,15 @@ export function SettingsView() {
           />
           Send live WhatsApp through BotSpace
         </label>
+        <label className="mt-3 flex items-center gap-2 text-sm">
+          <Checkbox
+            checked={settings.festiveAutoSend !== false}
+            onCheckedChange={(value) =>
+              setSettings({ ...settings, festiveAutoSend: Boolean(value) })
+            }
+          />
+          Auto-send festive WhatsApp when the template is approved
+        </label>
         <p className="mt-2 text-sm text-muted-foreground">
           Off means nothing goes to customer numbers. Auto follow-up, send now,
           and test messages stay local.
@@ -185,10 +194,17 @@ export function SettingsView() {
               setSettings({ ...settings, purchaseTemplateId })
             }
           />
+          <Field
+            label="Festive template"
+            value={settings.festiveTemplateId ?? ""}
+            onChange={(festiveTemplateId) =>
+              setSettings({ ...settings, festiveTemplateId })
+            }
+          />
         </div>
         <p className="mt-3 text-sm text-muted-foreground">
-          Enquiry follow-up must be a UTILITY template. Template copy lives on
-          Automation.
+          Enquiry follow-up must be a UTILITY template. Festive default is{" "}
+          <code>herofestiveoffer</code>. Copy lives on Automation.
         </p>
       </section>
 

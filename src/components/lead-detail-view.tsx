@@ -92,10 +92,11 @@ export function LeadDetailView({ id }: { id: string }) {
         <ReplyComposer leadId={lead.id} compact />
       </div>
 
-      <div className="grid gap-3 md:grid-cols-3">
+      <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
         <Meta label="Next message" value={formatWhen(lead.nextFollowupAt)} />
         <Meta label="Booked" value={formatWhen(lead.bookedAt)} />
         <Meta label="Sold" value={formatWhen(lead.purchasedAt)} />
+        <Meta label="Festive sent" value={formatWhen(lead.festiveOfferSentAt)} />
       </div>
 
       <LeadScheduleCard key={`${lead.id}-${lead.nextFollowupAt}`} lead={lead} />

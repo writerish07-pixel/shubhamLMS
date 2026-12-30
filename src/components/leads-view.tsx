@@ -3,10 +3,12 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
-import { LeadActions } from "@/components/lead-actions";
 import { ImportView } from "@/components/import-view";
+import { LeadActions } from "@/components/lead-actions";
 import { StatusBadge } from "@/components/status-badge";
+import { TemplateSelect } from "@/components/template-picker";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import {
   Dialog,
   DialogContent,
@@ -40,6 +42,8 @@ export function LeadsView() {
     name: "",
     mobile: "",
     model: "Splendor Plus",
+    templateId: "",
+    startFollowup: false,
   });
 
   const load = useCallback(() => {
@@ -74,13 +78,27 @@ export function LeadsView() {
       const response = await fetch("/api/leads", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...form, startFollowup: false }),
+        body: JSON.stringify({
+          ...form,
+          startFollowup: form.startFollowup,
+          templateId: form.templateId,
+        }),
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Could not add lead");
-      toast.success("Lead saved. Follow-up is paused until you resume it.");
+      toast.success(
+        form.startFollowup
+          ? "Lead saved. Follow-up is queued."
+          : "Lead saved. Follow-up is paused until you resume it.",
+      );
       setOpen(false);
-      setForm({ name: "", mobile: "", model: "Splendor Plus" });
+      setForm({
+        name: "",
+        mobile: "",
+        model: "Splendor Plus",
+        templateId: "",
+        startFollowup: false,
+      });
       load();
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Could not add lead");
@@ -196,7 +214,7 @@ export function LeadsView() {
           <DialogHeader>
             <DialogTitle>Add lead</DialogTitle>
             <DialogDescription>
-              Walk-in enquiry. Follow-up stays paused until you resume it.
+              Walk-in enquiry. Follow-up stays paused unless you tick it.
             </DialogDescription>
           </DialogHeader>
           <div className="grid gap-3">
@@ -234,6 +252,25 @@ export function LeadsView() {
                 ))}
               </select>
             </div>
+            <div className="grid gap-1.5">
+              <Label htmlFor="addTemplate">Template</Label>
+              <TemplateSelect
+                id="addTemplate"
+                value={form.templateId}
+                onChange={(templateId) => setForm({ ...form, templateId })}
+                includeNone
+                noneLabel="Don’t send a template now"
+              />
+            </div>
+            <label className="flex items-center gap-2 text-sm">
+              <Checkbox
+                checked={form.startFollowup}
+                onCheckedChange={(value) =>
+                  setForm({ ...form, startFollowup: Boolean(value) })
+                }
+              />
+              Start auto follow-up
+            </label>
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setOpen(false)}>

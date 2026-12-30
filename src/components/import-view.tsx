@@ -12,6 +12,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { TemplateSelect } from "@/components/template-picker";
 import { parseLeadCsv, type ParsedLeadRow } from "@/lib/csv";
 import { downloadLeadTemplate } from "@/lib/download-template";
 
@@ -19,6 +20,7 @@ export function ImportView({ embedded = false }: { embedded?: boolean }) {
   const [rows, setRows] = useState<ParsedLeadRow[]>([]);
   const [fileName, setFileName] = useState<string | null>(null);
   const [startFollowup, setStartFollowup] = useState(false);
+  const [templateId, setTemplateId] = useState("");
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<string | null>(null);
 
@@ -58,6 +60,7 @@ export function ImportView({ embedded = false }: { embedded?: boolean }) {
       const form = new FormData();
       form.set("file", blob, fileName);
       form.set("startFollowup", startFollowup ? "true" : "false");
+      form.set("templateId", templateId);
       const response = await fetch("/api/leads/import", {
         method: "POST",
         body: form,
@@ -65,9 +68,16 @@ export function ImportView({ embedded = false }: { embedded?: boolean }) {
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Import failed");
       const skipped = data.skipped?.length ?? 0;
+      const campaign = data.campaign as
+        | { sent?: number; failed?: number }
+        | undefined;
       setResult(
         `Imported ${data.created} lead${data.created === 1 ? "" : "s"}${
           skipped ? `, skipped ${skipped} duplicate${skipped === 1 ? "" : "s"}` : ""
+        }${
+          campaign
+            ? `. WhatsApp: ${campaign.sent ?? 0} sent, ${campaign.failed ?? 0} failed`
+            : ""
         }.`,
       );
       toast.success("Leads imported");
@@ -112,6 +122,16 @@ export function ImportView({ embedded = false }: { embedded?: boolean }) {
           }}
         />
       </label>
+      <div className="grid gap-1.5">
+        <span className="text-sm font-medium">Template for these leads</span>
+        <TemplateSelect
+          id="importTemplate"
+          value={templateId}
+          onChange={setTemplateId}
+          includeNone
+          noneLabel="Don’t send a template now"
+        />
+      </div>
       <label className="flex items-center gap-2 text-sm">
         <Checkbox
           checked={startFollowup}
