@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
+import { PageHeader } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -19,7 +20,7 @@ import { downloadLeadTemplate } from "@/lib/download-template";
 export function ImportView() {
   const [rows, setRows] = useState<ParsedLeadRow[]>([]);
   const [fileName, setFileName] = useState<string | null>(null);
-  const [startFollowup, setStartFollowup] = useState(true);
+  const [startFollowup, setStartFollowup] = useState(false);
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<string | null>(null);
 
@@ -68,7 +69,7 @@ export function ImportView() {
       const skipped = data.skipped?.length ?? 0;
       setResult(
         `Imported ${data.created} lead${data.created === 1 ? "" : "s"}${
-          skipped ? `, skipped ${skipped} duplicate number${skipped === 1 ? "" : "s"}` : ""
+          skipped ? `, skipped ${skipped} duplicate${skipped === 1 ? "" : "s"}` : ""
         }.`,
       );
       toast.success("Leads imported");
@@ -81,51 +82,48 @@ export function ImportView() {
   };
 
   return (
-    <div className="space-y-5">
-      <div>
-        <h1 className="font-heading text-3xl tracking-wide">Bulk lead upload</h1>
-        <p className="mt-1 max-w-2xl text-muted-foreground">
-          Use the template with customer name, mobile number and the Hero model
-          they inquired for. Duplicate numbers are skipped. Auto WhatsApp starts
-          as soon as the file is accepted.
-        </p>
-      </div>
+    <div>
+      <PageHeader
+        title="Import"
+        description="Upload name, mobile, and model. Duplicates are skipped. Follow-up stays off unless you turn it on."
+        actions={
+          <Button
+            variant="outline"
+            onClick={() => {
+              void downloadLeadTemplate();
+            }}
+          >
+            Download template
+          </Button>
+        }
+      />
 
-      <div className="grid gap-4 lg:grid-cols-[1.1fr_0.9fr]">
+      <div className="grid gap-4 lg:grid-cols-2">
         <Card>
           <CardHeader>
-            <CardTitle>CSV template</CardTitle>
+            <CardTitle>CSV format</CardTitle>
           </CardHeader>
           <CardContent className="space-y-3">
             <p className="text-sm text-muted-foreground">
               Columns: <code>name</code>, <code>mobile</code>, <code>model</code>.
-              10-digit Indian numbers are stored as +91.
+              10-digit numbers are stored as +91.
             </p>
-            <pre className="overflow-x-auto rounded-lg bg-[#16110f] p-3 text-xs text-[#f7f1e8]">
+            <pre className="overflow-x-auto rounded-lg bg-muted p-3 text-xs">
 {`name,mobile,model
 Rajesh Sharma,9876543210,Splendor Plus
-Priya Verma,9123456789,Xtreme 160R
-Amit Singh,9988776655,HF Deluxe`}
+Priya Verma,9123456789,Xtreme 160R`}
             </pre>
-            <Button
-              variant="outline"
-              onClick={() => {
-                void downloadLeadTemplate();
-              }}
-            >
-              Download template CSV
-            </Button>
           </CardContent>
         </Card>
         <Card>
           <CardHeader>
-            <CardTitle>Upload file</CardTitle>
+            <CardTitle>Upload</CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
             <label className="flex cursor-pointer flex-col items-center justify-center rounded-xl border border-dashed border-border bg-muted/40 px-4 py-10 text-center">
-              <span className="font-medium">Drop CSV here or browse</span>
+              <span className="text-sm font-medium">Drop CSV or browse</span>
               <span className="mt-1 text-sm text-muted-foreground">
-                {fileName ?? "Accepted: .csv with name, mobile, model"}
+                {fileName ?? ".csv with name, mobile, model"}
               </span>
               <input
                 type="file"
@@ -142,18 +140,18 @@ Amit Singh,9988776655,HF Deluxe`}
                 checked={startFollowup}
                 onCheckedChange={(value) => setStartFollowup(Boolean(value))}
               />
-              Start auto WhatsApp follow-up immediately
+              Start auto follow-up on import
             </label>
             <Button onClick={importRows} disabled={busy || validCount === 0}>
               {busy ? "Importing…" : `Import ${validCount || ""} leads`}
             </Button>
-            {result ? <p className="text-sm text-emerald-800">{result}</p> : null}
+            {result ? <p className="text-sm text-muted-foreground">{result}</p> : null}
           </CardContent>
         </Card>
       </div>
 
       {rows.length > 0 ? (
-        <Card>
+        <Card className="mt-4">
           <CardHeader>
             <CardTitle>Preview</CardTitle>
           </CardHeader>
@@ -175,7 +173,11 @@ Amit Singh,9988776655,HF Deluxe`}
                     <TableCell>{row.name || "—"}</TableCell>
                     <TableCell>{row.phone || row.mobile || "—"}</TableCell>
                     <TableCell>{row.model || "—"}</TableCell>
-                    <TableCell className={row.error ? "text-destructive" : "text-emerald-800"}>
+                    <TableCell
+                      className={
+                        row.error ? "text-destructive" : "text-muted-foreground"
+                      }
+                    >
                       {row.error ?? "Ready"}
                     </TableCell>
                   </TableRow>

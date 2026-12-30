@@ -50,28 +50,20 @@ export function LeadActions({
         size={compact ? "sm" : "default"}
         disabled={purchased || busy !== null}
         onClick={() =>
-          run(
-            "booked",
-            `/api/leads/${lead.id}/booked`,
-            "बुकिंग WhatsApp भेजा गया, खरीद बटन के साथ",
-          )
+          run("booked", `/api/leads/${lead.id}/booked`, "Marked booked")
         }
       >
-        {busy === "booked" ? "भेज रहे हैं…" : "बुकिंग"}
+        {busy === "booked" ? "Saving…" : "Booked"}
       </Button>
       <Button
         size={compact ? "sm" : "default"}
         variant="secondary"
         disabled={purchased || busy !== null}
         onClick={() =>
-          run(
-            "purchase",
-            `/api/leads/${lead.id}/purchase`,
-            "खरीद दर्ज। लीड ऑटो फॉलो-अप से निकल गया।",
-          )
+          run("purchase", `/api/leads/${lead.id}/purchase`, "Marked purchased")
         }
       >
-        {busy === "purchase" ? "भेज रहे हैं…" : "खरीद"}
+        {busy === "purchase" ? "Saving…" : "Purchased"}
       </Button>
       {!compact && lead.autoFollowup && !purchased ? (
         <Button
@@ -79,16 +71,16 @@ export function LeadActions({
           variant="outline"
           disabled={busy !== null}
           onClick={() =>
-            run("send", `/api/leads/${lead.id}/send-now`, "WhatsApp sent now")
+            run("send", `/api/leads/${lead.id}/send-now`, "Follow-up sent")
           }
         >
           Send now
         </Button>
       ) : null}
-      {!compact && !purchased ? (
+      {!purchased && (!compact || !lead.autoFollowup) ? (
         <Button
           size="sm"
-          variant="ghost"
+          variant={lead.autoFollowup ? "ghost" : "outline"}
           disabled={busy !== null}
           onClick={() =>
             run(

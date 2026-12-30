@@ -40,7 +40,7 @@ export async function POST(request: Request) {
       model,
       source: "manual",
       notes: body.notes,
-      startFollowup: body.startFollowup !== false,
+      startFollowup: body.startFollowup === true,
     },
   ]);
 
@@ -51,7 +51,7 @@ export async function POST(request: Request) {
     );
   }
 
-  if (body.startFollowup !== false) {
+  if (body.startFollowup === true) {
     void processDueFollowups(5);
   }
 

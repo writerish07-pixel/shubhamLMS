@@ -65,6 +65,15 @@ async function loadFromDisk(): Promise<StoreData> {
     if (version < STORE_VERSION) {
       applyHindiTemplateCatalog(data);
     }
+    if (version < 4) {
+      data.settings.liveWhatsApp = false;
+      for (const lead of data.leads) {
+        if (lead.status === "purchased") continue;
+        lead.status = "paused";
+        lead.autoFollowup = false;
+        lead.nextFollowupAt = null;
+      }
+    }
     return data;
   } catch {
     return emptyStore();

@@ -1,7 +1,9 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
+import { PageHeader } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -13,12 +15,12 @@ import { splitDelay, toDelayMinutes, type DelayUnit } from "@/lib/schedule";
 import type { SequenceStep } from "@/lib/types";
 
 const INTERVAL_PRESETS = [
-  { label: "अभी", minutes: 0 },
-  { label: "30 मिनट", minutes: 30 },
-  { label: "1 घंटा", minutes: 60 },
-  { label: "4 घंटे", minutes: 240 },
-  { label: "1 दिन", minutes: 1440 },
-  { label: "2 दिन", minutes: 2880 },
+  { label: "Now", minutes: 0 },
+  { label: "30 min", minutes: 30 },
+  { label: "1 hour", minutes: 60 },
+  { label: "4 hours", minutes: 240 },
+  { label: "1 day", minutes: 1440 },
+  { label: "2 days", minutes: 2880 },
 ];
 
 const TIME_PRESETS = ["10:00", "11:00", "16:00", "18:00"];
@@ -60,8 +62,8 @@ export function SequenceView() {
       if (!response.ok) throw new Error("Save failed");
       toast.success(
         applyWaiting
-          ? "टाइमिंग सेव हो गई, waiting लीड्स रीशेड्यूल हुए"
-          : "Follow-up time and interval saved",
+          ? "Timing saved and waiting leads rescheduled"
+          : "Follow-up timing saved",
       );
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Save failed");
@@ -71,27 +73,33 @@ export function SequenceView() {
   };
 
   return (
-    <div className="space-y-5">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <h1 className="font-heading text-3xl tracking-wide">Auto follow-up</h1>
-          <p className="mt-1 max-w-2xl text-muted-foreground">
-            हर मैसेज का गैप (interval) और भेजने का समय (IST) यहीं सेट करें। शोरूम
-            घंटों के बाहर ऑटो व्हाट्सऐप नहीं जाएगा।
-          </p>
-        </div>
-        <Button onClick={save} disabled={saving}>
-          {saving ? "Saving…" : "Save timing"}
-        </Button>
-      </div>
+    <div>
+      <PageHeader
+        title="Follow-up"
+        description="Messages go out until the customer books, then until they purchase. Nothing sends outside showroom hours."
+        actions={
+          <>
+            <Button
+              variant="outline"
+              nativeButton={false}
+              render={<Link href="/templates" />}
+            >
+              Templates
+            </Button>
+            <Button onClick={save} disabled={saving}>
+              {saving ? "Saving…" : "Save"}
+            </Button>
+          </>
+        }
+      />
 
-      <Card>
+      <Card className="mb-4">
         <CardHeader>
-          <CardTitle>भेजने का समय · जयपुर (IST)</CardTitle>
+          <CardTitle>Sending window · IST</CardTitle>
         </CardHeader>
         <CardContent className="grid gap-4 sm:grid-cols-2">
           <div className="grid gap-1.5">
-            <Label htmlFor="windowStart">शुरू</Label>
+            <Label htmlFor="windowStart">Start</Label>
             <Input
               id="windowStart"
               type="time"
@@ -100,7 +108,7 @@ export function SequenceView() {
             />
           </div>
           <div className="grid gap-1.5">
-            <Label htmlFor="windowEnd">खत्म</Label>
+            <Label htmlFor="windowEnd">End</Label>
             <Input
               id="windowEnd"
               type="time"
@@ -113,21 +121,23 @@ export function SequenceView() {
               checked={applyWaiting}
               onCheckedChange={(value) => setApplyWaiting(Boolean(value))}
             />
-            Waiting लीड्स पर यह टाइमिंग अभी लागू करें
+            Apply this timing to waiting leads now
           </label>
         </CardContent>
       </Card>
 
       <SequenceEditor
-        title="पूछताछ सीक्वेंस · बुकिंग बटन"
+        title="Enquiry sequence · Booked button"
         steps={inquiry}
         onChange={setInquiry}
       />
-      <SequenceEditor
-        title="बुकिंग सीक्वेंस · खरीद बटन"
-        steps={booking}
-        onChange={setBooking}
-      />
+      <div className="mt-4">
+        <SequenceEditor
+          title="Booking sequence · Purchased button"
+          steps={booking}
+          onChange={setBooking}
+        />
+      </div>
     </div>
   );
 }
@@ -179,13 +189,13 @@ function StepEditor({
     <div className="grid gap-3 rounded-xl border border-border bg-muted/30 p-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <p className="text-xs tracking-wide text-muted-foreground uppercase">
+          <p className="text-xs text-muted-foreground">
             Step {index + 1} · {formatDelay(step.delayMinutes)}
             {step.sendAtTime ? ` · ${step.sendAtTime} IST` : ""}
           </p>
           <p className="font-medium">{step.name}</p>
           <p className="text-xs text-muted-foreground">
-            बटन: {step.button === "booked" ? "बुकिंग" : "खरीद"}
+            Button: {step.button === "booked" ? "Booked" : "Purchased"}
           </p>
         </div>
         <label className="flex items-center gap-2 text-sm">
@@ -193,13 +203,13 @@ function StepEditor({
             checked={step.enabled}
             onCheckedChange={(value) => onChange({ enabled: Boolean(value) })}
           />
-          चालू
+          On
         </label>
       </div>
 
       <div className="grid gap-3 md:grid-cols-2">
         <div className="grid gap-1.5">
-          <Label>पिछले मैसेज के कितनी देर बाद (interval)</Label>
+          <Label>Wait after previous message</Label>
           <div className="flex gap-2">
             <Input
               type="number"
@@ -223,9 +233,9 @@ function StepEditor({
                 })
               }
             >
-              <option value="minutes">मिनट</option>
-              <option value="hours">घंटे</option>
-              <option value="days">दिन</option>
+              <option value="minutes">Minutes</option>
+              <option value="hours">Hours</option>
+              <option value="days">Days</option>
             </select>
           </div>
           <div className="flex flex-wrap gap-1.5">
@@ -242,7 +252,7 @@ function StepEditor({
           </div>
         </div>
         <div className="grid gap-1.5">
-          <Label>भेजने का समय (optional)</Label>
+          <Label>Send at (optional)</Label>
           <Input
             type="time"
             value={step.sendAtTime ?? ""}
@@ -256,7 +266,7 @@ function StepEditor({
               className="rounded-full bg-background px-2.5 py-1 text-xs hover:bg-accent"
               onClick={() => onChange({ sendAtTime: null })}
             >
-              कोई फिक्स टाइम नहीं
+              No fixed time
             </button>
             {TIME_PRESETS.map((time) => (
               <button
@@ -273,7 +283,7 @@ function StepEditor({
       </div>
 
       <div className="grid gap-1.5">
-        <Label>WhatsApp body</Label>
+        <Label>Message</Label>
         <Textarea
           rows={5}
           value={step.body}
